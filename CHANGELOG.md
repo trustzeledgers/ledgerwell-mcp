@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+- Upgraded MCP tool schemas: added `annotations`, `outputSchema`, `enum`/`default`/`examples` constraints, and sibling-routing descriptions ("Use X instead of Y when Z") for all three tools.
+- Expanded README with copy-paste MCP config snippets (Claude Code, Cursor, Cline, OpenCode), JSON input/output examples, and a fail-closed verdict table.
+
 ## 0.1.1
 - Added stdio MCP server (`mcp/ledgerwell_mcp.py`) exposing `ledgerwell_verify_bundle`, `ledgerwell_create_seal`, and fail-closed `ledgerwell_request_certification` (NO-RECEIPT when `LEDGERWELL_API_KEY` is not set).
 - Added drop-in agent rules and skill (`agent-rules/AGENTS.md`, `agent-rules/CLAUDE.md`, `agent-rules/SKILL.md`).

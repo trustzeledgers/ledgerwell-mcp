@@ -25,66 +25,150 @@ BUNDLE_VERIFIER = Path(__file__).resolve().parents[1] / "bundled" / "verify_bund
 
 TOOLS = [
     {
+        "name": "ledgerwell_create_seal",
+        "title": "Create Pre-Run SHA-256 Seal",
+        "description": "Create a timestamped pre-run SHA-256 commitment (<name>.seal.json) on local disk before running an experiment, benchmark, or model evaluation. Computes SHA-256 over the canonical seal JSON body (excluding sha256) so the output matches ledgerwell_verify_bundle, requires no authentication or network access, overwrites an existing <name>.seal.json at the target path if present, and returns { ok, status: \"SEALED\", seal_path, sha256, seal } (or { ok: false, error } if name is missing, neither file_path nor hypothesis is supplied, or the target directory is not writable). Use ledgerwell_create_seal before execution to lock predictions; use ledgerwell_verify_bundle afterward to check existing seals and receipts offline, or ledgerwell_request_certification when requesting live Lean-kernel certification.",
+        "annotations": {
+            "title": "Create Pre-Run SHA-256 Seal",
+            "readOnlyHint": False,
+            "destructiveHint": True,
+            "idempotentHint": False,
+            "openWorldHint": False,
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Seal name (used for filename and body). Required.",
+                    "examples": ["dd_floor_gate", "manifold_bettors_v1"],
+                },
+                "file_path": {
+                    "type": "string",
+                    "description": "Path to the file to seal. At least one of file_path or hypothesis must be non-empty.",
+                    "examples": ["./experiments/run_config.json", "./data/input.csv"],
+                },
+                "hypothesis": {
+                    "type": "string",
+                    "description": "Hypothesis/prediction string to seal. At least one of file_path or hypothesis must be non-empty.",
+                    "examples": ["Brier floor remains below tau=0.12 on next window", "Residual structure z > 6 indicates CALIBRATE"],
+                },
+                "data": {
+                    "type": "string",
+                    "description": "Optional data/input reference recorded in the seal.",
+                    "examples": ["seals/rwa_drawdown_rows.json", "polymarket snapshot 2026-12-23"],
+                },
+                "output_dir": {
+                    "type": "string",
+                    "description": "Directory to write <name>.seal.json into. Defaults to the file's directory or the current directory.",
+                    "examples": ["./seals", "./out/seals"],
+                },
+            },
+            "required": ["name"],
+            "additionalProperties": False,
+        },
+        "outputSchema": {
+            "type": "object",
+            "properties": {
+                "ok": {"type": "boolean"},
+                "status": {"type": "string"},
+                "seal_path": {"type": "string"},
+                "sha256": {"type": "string"},
+                "seal": {"type": "object"},
+                "error": {"type": "string"},
+            },
+            "required": ["ok"],
+        },
+    },
+    {
+        "name": "ledgerwell_request_certification",
+        "title": "Request Live Lean-Kernel Certification",
+        "description": "Request live Lean 4.36 kernel certification for a boundary claim or sealed proof bundle via the LedgerWell certification service. Fails closed when LEDGERWELL_API_KEY is unset or invalid by returning { ok: false, status: \"NO-RECEIPT\", verdict: \"NO-RECEIPT\", fail_closed: true, reason, next_steps } without mutating local files, incurring charges, or fabricating a certificate; when authenticated with a valid LEDGERWELL_API_KEY, evaluates claim (optionally scoped to bundle_path) under mode and returns a signed receipt payload { ok: true, status, verdict, boundary, receipt }. Use ledgerwell_request_certification only when a live kernel verdict is needed; use ledgerwell_create_seal first to commit pre-run hypotheses locally, and use ledgerwell_verify_bundle instead when validating already-signed receipts offline without credentials.",
+        "annotations": {
+            "title": "Request Live Lean-Kernel Certification",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": True,
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "bundle_path": {
+                    "type": "string",
+                    "description": "Bundle or artifact path to certify. When provided, claim is evaluated in the context of this bundle.",
+                    "examples": ["./ledgerwell-proof-bundle", "./artifacts/rwa-case"],
+                },
+                "claim": {
+                    "type": "string",
+                    "description": "Boundary claim to certify. Pair with bundle_path to scope the claim to a specific bundle/artifact.",
+                    "examples": ["dd floor transfer within 25% band", "peg-stability invariant holds under tau=0.3"],
+                },
+                "mode": {
+                    "type": "string",
+                    "description": "Certification mode.",
+                    "enum": ["floor-gate", "invariant-audit", "peg-stability", "drawdown-transfer"],
+                    "default": "invariant-audit",
+                    "examples": ["floor-gate", "drawdown-transfer"],
+                },
+            },
+            "additionalProperties": False,
+        },
+        "outputSchema": {
+            "type": "object",
+            "properties": {
+                "ok": {"type": "boolean"},
+                "status": {"type": "string"},
+                "verdict": {"type": "string"},
+                "fail_closed": {"type": "boolean"},
+                "reason": {"type": "string"},
+                "next_steps": {"type": "array", "items": {"type": "string"}},
+                "receipt": {"type": "object"},
+            },
+            "required": ["ok", "status", "verdict"],
+        },
+    },
+    {
         "name": "ledgerwell_verify_bundle",
-        "description": (
-            "Run offline LedgerWell proof-bundle verification (SHA-256 seal hashes, "
-            "Ed25519 receipt signatures, seal-to-receipt cross references, minimal schema). "
-            "Returns structured PASS/FAIL JSON. Does not re-run the engine or decide trust-anchor status."
-        ),
+        "title": "Verify Proof Bundle Offline",
+        "description": "Run offline, read-only cryptographic verification on an existing LedgerWell proof bundle directory (seals/, receipts/, keys/). Performs zero disk writes, requires no authentication or network access, validates SHA-256 seal hashes, Ed25519 receipt signatures, seal-to-receipt cross-references, and receipt schema rules, and returns structured JSON { ok, status: \"VALID\"|\"INVALID\", summary: { pass, fail, total }, files, output } (reporting missing paths, malformed JSON, or invalid signatures per file with ok: false rather than throwing uncaught errors). Use ledgerwell_verify_bundle to audit existing artifacts offline; use ledgerwell_create_seal instead to generate a new pre-run .seal.json commitment before execution, or ledgerwell_request_certification if you need a new live Lean-kernel verdict rather than re-checking existing receipts.",
+        "annotations": {
+            "title": "Verify Proof Bundle Offline",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
                 "bundle_path": {
                     "type": "string",
                     "description": "Path to the proof bundle root containing seals/, receipts/, keys/, verifier/.",
+                    "examples": ["./ledgerwell-proof-bundle"],
                 }
             },
             "required": ["bundle_path"],
             "additionalProperties": False,
         },
-    },
-    {
-        "name": "ledgerwell_create_seal",
-        "description": (
-            "Create a timestamped pre-run SHA-256 .seal.json commitment for a file or a hypothesis string. "
-            "The hash is computed over the canonical seal body (minus sha256), matching the LedgerWell verifier."
-        ),
-        "inputSchema": {
+        "outputSchema": {
             "type": "object",
             "properties": {
-                "name": {"type": "string", "description": "Seal name (used for filename and body)."},
-                "file_path": {
-                    "type": "string",
-                    "description": "Path to the file to seal (records canonical file bytes reference via hash input).",
+                "ok": {"type": "boolean"},
+                "status": {"type": "string", "enum": ["VALID", "INVALID"]},
+                "summary": {
+                    "type": "object",
+                    "properties": {
+                        "pass": {"type": "integer"},
+                        "fail": {"type": "integer"},
+                        "total": {"type": "integer"},
+                    },
                 },
-                "hypothesis": {
-                    "type": "string",
-                    "description": "Hypothesis/prediction string to seal (used when no file_path is given, or as prediction text).",
-                },
-                "data": {"type": "string", "description": "Optional data/input reference recorded in the seal."},
-                "output_dir": {
-                    "type": "string",
-                    "description": "Directory to write <name>.seal.json into. Defaults to the file's directory or the current directory.",
-                },
+                "files": {"type": "array"},
+                "output": {"type": "string"},
             },
-            "required": ["name"],
-            "additionalProperties": False,
-        },
-    },
-    {
-        "name": "ledgerwell_request_certification",
-        "description": (
-            "Request live Lean-kernel certification. Fail-closed: without LEDGERWELL_API_KEY this returns a structured "
-            "NO-RECEIPT response explaining how to obtain certification access."
-        ),
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "bundle_path": {"type": "string", "description": "Bundle or artifact path to certify."},
-                "claim": {"type": "string", "description": "Claim/boundary to certify."},
-                "mode": {"type": "string", "description": "Requested certification mode (e.g. floor)."},
-            },
-            "additionalProperties": False,
+            "required": ["ok", "status"],
         },
     },
 ]

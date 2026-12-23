@@ -1,6 +1,6 @@
 # LedgerWell Verifier (VS Code)
 
-[![ledgerwell-mcp MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/trustzeledgers/ledgerwell-mcp/badges/score.svg)](https://glama.ai/mcp/servers/trustzeledgers/ledgerwell-mcp)
+[Glama MCP server listing (score/maintenance)](https://glama.ai/mcp/servers/trustzeledgers/ledgerwell-mcp)
 
 Offline, zero-cloud-dependency VS Code extension that embeds the LedgerWell proof-bundle verification workflow.
 
@@ -32,20 +32,133 @@ Or in VS Code: Extensions view -> `...` menu -> `Install from VSIX...` -> select
 
 ## MCP server (for AI coding agents)
 
-Wire LedgerWell into Claude Code, Cursor, Windsurf, Cline, or OpenCode (stdio MCP, Python stdlib only):
+Zero-dependency stdio MCP server (`mcp/ledgerwell_mcp.py`, Python 3.10+ stdlib only). No network access, no telemetry.
 
+### Config snippets (copy-paste)
+
+**Claude Code** (`~/.claude.json` or project `.mcp.json`):
 ```json
 {
   "mcpServers": {
     "ledgerwell": {
       "command": "python3",
-      "args": ["path/to/vscode-extension/mcp/ledgerwell_mcp.py"]
+      "args": ["/absolute/path/to/vscode-extension/mcp/ledgerwell_mcp.py"]
     }
   }
 }
 ```
 
-Tools exposed: `ledgerwell_verify_bundle`, `ledgerwell_create_seal`, `ledgerwell_request_certification` (fail-closed `NO-RECEIPT` when `LEDGERWELL_API_KEY` is not set).
+**Cursor** (`.cursor/mcp.json`):
+```json
+{
+  "mcpServers": {
+    "ledgerwell": {
+      "command": "python3",
+      "args": ["/absolute/path/to/vscode-extension/mcp/ledgerwell_mcp.py"]
+    }
+  }
+}
+```
+
+**Cline** (Cline MCP settings):
+```json
+{
+  "mcpServers": {
+    "ledgerwell": {
+      "command": "python3",
+      "args": ["/absolute/path/to/vscode-extension/mcp/ledgerwell_mcp.py"],
+      "disabled": false
+    }
+  }
+}
+```
+
+**OpenCode** (`opencode.json`):
+```json
+{
+  "mcp": {
+    "ledgerwell": {
+      "type": "local",
+      "command": ["python3", "/absolute/path/to/vscode-extension/mcp/ledgerwell_mcp.py"]
+    }
+  }
+}
+```
+
+On Windows, use `python` instead of `python3` if needed.
+
+### Tools (input/output examples)
+
+#### `ledgerwell_create_seal` (pre-run commitment; writes local `.seal.json`)
+Input:
+```json
+{
+  "name": "dd_floor_gate",
+  "file_path": "./experiments/run_config.json",
+  "hypothesis": "Brier floor remains below tau=0.12 on next window",
+  "data": "polymarket snapshot 2026-12-23",
+  "output_dir": "./seals"
+}
+```
+Output:
+```json
+{
+  "ok": true,
+  "status": "SEALED",
+  "seal_path": "./seals/dd_floor_gate.seal.json",
+  "sha256": "<sha256-hex>",
+  "seal": { "name": "dd_floor_gate", "sealed_at": "2026-12-23T00:00:00Z", "data": "polymarket snapshot 2026-12-23", "prediction": {"expectation": "..."}, "sha256": "<sha256-hex>" }
+}
+```
+
+#### `ledgerwell_verify_bundle` (offline, read-only)
+Input:
+```json
+{ "bundle_path": "./ledgerwell-proof-bundle" }
+```
+Output:
+```json
+{
+  "ok": true,
+  "status": "VALID",
+  "summary": { "pass": 15, "fail": 0, "total": 15 },
+  "files": [{ "kind": "seal", "name": "example.seal.json", "status": "PASS", "ok": true, "message": "seal hash matches (compact)" }],
+  "output": "..."
+}
+```
+
+#### `ledgerwell_request_certification` (fail-closed; live certification)
+Input:
+```json
+{
+  "bundle_path": "./ledgerwell-proof-bundle",
+  "claim": "dd floor transfer within 25% band",
+  "mode": "drawdown-transfer"
+}
+```
+Output (no `LEDGERWELL_API_KEY` set; fail-closed NO-RECEIPT):
+```json
+{
+  "ok": false,
+  "status": "NO-RECEIPT",
+  "verdict": "NO-RECEIPT",
+  "fail_closed": true,
+  "reason": "LEDGERWELL_API_KEY is not set; live Lean-kernel certification is unavailable in fail-closed mode.",
+  "next_steps": ["Set LEDGERWELL_API_KEY ...", "Or run offline bundle verification with ledgerwell_verify_bundle ..."]
+}
+```
+
+### Fail-closed verdicts
+
+| Verdict / status | Meaning | Agent action |
+|---|---|---|
+| `VALID` | Bundle seals/signatures/cross-refs verified offline | Safe to cite verified receipts |
+| `INVALID` | A seal/signature/schema/cross-ref check failed | Stop; do not trust bundle |
+| `SEALED` | Pre-run commitment written (`.seal.json`) | Proceed to execution; keep seal |
+| `NO-RECEIPT` | No certification issued (missing key/evidence/prediction) | Stop; do not fabricate a certificate |
+| `P4-REFUSED` / `CALIBRATE` | Residual structure / model-class invalid | Refuse certification; recalibrate |
+| `CERTIFIED-NO` | Explicit boundary refusal (not a pass) | Treat as refusal; inspect separation |
+| `FLOOR-AT-ZERO` / `CI-NEGATIVE` / `THRESHOLD-REQUIRED` | No supported/usable floor | Refuse; measure/re-specify |
 
 ## Agent rules / skill
 
