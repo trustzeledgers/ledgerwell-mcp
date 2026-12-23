@@ -2,15 +2,16 @@
   "name": "ledgerwell-verifier",
   "displayName": "LedgerWell Verifier",
   "description": "Offline verification of LedgerWell proof bundles: seal hashes, Ed25519 signatures, and fail-closed boundary spec.",
-  "version": "0.1.0",
-  "publisher": "ledgerwell",
+  "version": "0.1.1",
+  "publisher": "trustzeledgers",
   "license": "MIT",
   "engines": {
     "vscode": "^1.85.0"
   },
   "categories": [
-    "Other",
-    "Linters"
+    "Testing",
+    "Linters",
+    "Other"
   ],
   "activationEvents": [
     "workspaceContains:seals/*.seal.json",
@@ -49,6 +50,19 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/trustzeledgers/ledgerwell-proof-bundle.git"
+    "url": "https://github.com/trustzeledgers/ledgerwell-mcp"
+  },
+  "icon": "media/icon.png",
+  "keywords": [
+    "lean4",
+    "formal-verification",
+    "mcp",
+    "cryptography",
+    "ed25519",
+    "audit"
+  ],
+  "galleryBanner": {
+    "color": "#05070B",
+    "theme": "dark"
   }
 }
