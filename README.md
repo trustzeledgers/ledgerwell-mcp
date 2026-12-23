@@ -1,5 +1,7 @@
 # LedgerWell Verifier (VS Code)
 
+[![ledgerwell-mcp MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/trustzeledgers/ledgerwell-mcp/badges/score.svg)](https://glama.ai/mcp/servers/trustzeledgers/ledgerwell-mcp)
+
 Offline, zero-cloud-dependency VS Code extension that embeds the LedgerWell proof-bundle verification workflow.
 
 ## What it does
