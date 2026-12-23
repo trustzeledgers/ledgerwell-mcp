@@ -1,0 +1,54 @@
+{
+  "name": "ledgerwell-verifier",
+  "displayName": "LedgerWell Verifier",
+  "description": "Offline verification of LedgerWell proof bundles: seal hashes, Ed25519 signatures, and fail-closed boundary spec.",
+  "version": "0.1.0",
+  "publisher": "ledgerwell",
+  "license": "Apache-2.0",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Linters"
+  ],
+  "activationEvents": [
+    "workspaceContains:seals/*.seal.json",
+    "workspaceContains:receipts/*.receipt.json",
+    "onCommand:ledgerwell.verifyBundle",
+    "onCommand:ledgerwell.sealFile",
+    "onCommand:ledgerwell.inspectKernelSpec"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "ledgerwell.verifyBundle",
+        "title": "LedgerWell: Verify Proof Bundle"
+      },
+      {
+        "command": "ledgerwell.sealFile",
+        "title": "LedgerWell: Create Pre-Run SHA-256 Seal"
+      },
+      {
+        "command": "ledgerwell.inspectKernelSpec",
+        "title": "LedgerWell: View Fail-Closed Boundary Spec"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package --out ledgerwell-verifier-0.1.0.vsix"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.30",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^2.26.1",
+    "typescript": "^5.4.5"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/trustzeledgers/ledgerwell-proof-bundle.git"
+  }
+}

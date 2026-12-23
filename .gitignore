@@ -1,0 +1,12 @@
+.git
+node_modules
+out
+*.vsix
+*.key
+*.pem
+*.env
+*private*
+*salts*
+.DS_Store
+_mk*.py
+*.tsbuildinfo

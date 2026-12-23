@@ -1,0 +1,15 @@
+src
+**/*.map
+*.tsbuildinfo
+.vscode
+.vscode-test
+node_modules
+.git
+.DS_Store
+_mk*.py
+*.vsix
+*.key
+*.pem
+*.env
+*private*
+*salts*
