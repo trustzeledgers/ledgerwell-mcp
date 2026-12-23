@@ -4,7 +4,7 @@
   "description": "Offline verification of LedgerWell proof bundles: seal hashes, Ed25519 signatures, and fail-closed boundary spec.",
   "version": "0.1.0",
   "publisher": "ledgerwell",
-  "license": "Apache-2.0",
+  "license": "MIT",
   "engines": {
     "vscode": "^1.85.0"
   },
