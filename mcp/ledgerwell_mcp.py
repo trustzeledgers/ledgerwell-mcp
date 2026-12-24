@@ -31,7 +31,7 @@ TOOLS = [
         "annotations": {
             "title": "Create Pre-Run SHA-256 Seal",
             "readOnlyHint": False,
-            "destructiveHint": True,
+            "destructiveHint": False,
             "idempotentHint": False,
             "openWorldHint": False,
         },
