@@ -27,7 +27,7 @@ TOOLS = [
     {
         "name": "ledgerwell_create_seal",
         "title": "Create Pre-Run SHA-256 Seal",
-        "description": "Create a timestamped pre-run SHA-256 seal file before executing an experiment or model run. Pass a filesystem-safe slug for name; provide file_path to hash an input file, hypothesis to lock a text claim, or both together. Output writes to output_dir (defaulting to ./seals/<name>.seal.json, overwriting if present) using canonical JSON hashing compatible with ledgerwell_verify_bundle. Requires no auth or network, returning { ok, status, seal_path, sha256, seal } or { ok: false, error } on invalid inputs or unwritable paths. Use this before execution; use ledgerwell_verify_bundle afterward to audit existing artifacts, or ledgerwell_request_certification for live Lean-kernel verdicts.",
+        "description": "Create a timestamped pre-run SHA-256 seal file before executing an experiment or model run. Pass a filesystem-safe slug for name; provide file_path to hash an input file, hypothesis to lock a text claim, or both together. Output writes additively to output_dir (defaulting to ./seals/<name>.seal.json) using canonical JSON hashing compatible with ledgerwell_verify_bundle, and fails without overwriting if the target file already exists. Requires no auth or network, returning { ok, status, seal_path, sha256, seal } or { ok: false, error } on invalid inputs, existing files, or unwritable paths. Use this before execution; use ledgerwell_verify_bundle afterward to audit existing artifacts, or ledgerwell_request_certification for live Lean-kernel verdicts.",
         "annotations": {
             "title": "Create Pre-Run SHA-256 Seal",
             "readOnlyHint": False,
@@ -294,6 +294,8 @@ def tool_create_seal(args: dict[str, Any]) -> dict[str, Any]:
         out_dir = Path.cwd()
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / f"{sanitize_name(name.strip())}.seal.json"
+    if os.path.exists(out_path):
+        return {"ok": False, "error": f"Seal file already exists (refusing to overwrite pre-run commitment): {out_path}"}
     out_path.write_text(json.dumps(seal, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     return {

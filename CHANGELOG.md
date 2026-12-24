@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+- Made `ledgerwell_create_seal` strictly additive: it now fails with an explicit error when `<name>.seal.json` already exists instead of overwriting the pre-run commitment.
+- Updated the `ledgerwell_create_seal` description to state the additive behavior and existing-file error case.
+- Bumped extension version to 0.1.4.
+
 ## 0.1.3
 - Removed the `Destructive` badge from `ledgerwell_create_seal` by setting `destructiveHint: false`.
 - Rewrote all three MCP tool descriptions into short, direct sentences that state parameter interactions, defaults, and valid values without nested parentheticals.
