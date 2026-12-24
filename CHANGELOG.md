@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+- Aligned all 8 tool annotations and descriptions to the 5.0/5.0 TDQS standard: `ledgerwell_request_certification` now has `readOnlyHint: false`; `ledgerwell_receipt_inspect` title updated to "Inspect Receipt Verdict & Next Route".
+- Rewrote the 8 tool descriptions to the exact rubric-driven wording (parameters, defaults, and when-to-use guidance per tool).
+- Version bumped to 0.2.1; VSIX output renamed to ledgerwell-verifier-0.2.1.vsix.
+
 ## 0.2.0
 - Added the 42-coupling mode catalog (`bundled/modes_catalog.json`) with 41 modes / 42 coupling rows, public metadata only.
 - Added 5 read-only, zero-spend tools: `ledgerwell_mode_card`, `ledgerwell_preflight_gate`, `ledgerwell_batch_planner`, `ledgerwell_receipt_inspect`, and `ledgerwell_cost_ledger`.

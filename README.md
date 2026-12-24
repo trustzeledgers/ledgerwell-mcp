@@ -1,3 +1,5 @@
+[![Glama MCP server](https://glama.ai)](https://glama.ai)
+
 # LedgerWell Verifier (VS Code)
 
 [Glama MCP server listing (score/maintenance)](https://glama.ai/mcp/servers/trustzeledgers/ledgerwell-mcp)
