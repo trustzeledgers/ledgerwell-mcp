@@ -1,4 +1,4 @@
-[![Glama MCP server](https://glama.ai)](https://glama.ai)
+[![Glama MCP server](https://glama.ai)](https://glama.ai)\n\n[![Open VSX Version](https://shields.io)](https://open-vsx.org)
 
 # LedgerWell Verifier (VS Code)
 
@@ -189,3 +189,4 @@ All tools are exposed over stdio JSON-RPC (MCP). Every tool defines `annotations
 | `ledgerwell_request_certification` | Fail-closed live certification request; `mode` is validated against the catalog (default `certify`); `sign` defaults to false. |
 
 Workflow (see `agent-rules/AGENTS.md`): `ledgerwell_mode_card` -> `ledgerwell_create_seal` -> `ledgerwell_preflight_gate` / `ledgerwell_batch_planner` -> `ledgerwell_request_certification` (only when preflight says GO) -> `ledgerwell_verify_bundle` -> `ledgerwell_receipt_inspect` -> `ledgerwell_cost_ledger`. Terminal non-retry rules: never retry `CERTIFIED-NO` (real floor or axis-does-not-convert), `CALIBRATE`, `THRESHOLD-REQUIRED`, `NO-RECEIPT`, `NOT-TESTABLE`, `EDGE`, or `FORM-SPLIT`.
+\n\nPublished by **Ledgerwell Verification Services PLC**.
