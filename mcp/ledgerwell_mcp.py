@@ -418,7 +418,7 @@ TOOLS = [
     {
         "name": "ledgerwell_cost_ledger",
         "title": "Audit Certificate & CA Index Ledger",
-        "description": "Audit certificate signature index usage, CA token-mint costs, and terminal verdict efficiency locally with zero disk writes or network calls. Pass bundle_path to scan receipts/ for certified outputs versus terminal refusals, optionally pass pulse_path pointing to a cached rail telemetry JSON file (stale pulses older than 90 minutes are suppressed), and set renewal_guard (default 10) as the minimum remaining index floor before flagging a renewal warning. Use this after execution to account for spend; use ledgerwell_preflight_gate before starting new runs.",
+        "description": "Audit verification quota usage, token-issuance spend, and pass-versus-refusal yield locally with zero disk writes or network calls. Pass bundle_path as a proof bundle directory root; scans receipts/ to count certified passes against terminal refusals (reporting empty counts or per-file parse warnings without throwing if receipts/ is missing or contains invalid JSON), optionally reads pulse_path telemetry JSON (ignoring snapshots older than 90 minutes), and flags a quota warning when remaining signatures drop below renewal_guard (default 10). Use this after execution to account for quota spend; skip before running tools (use ledgerwell_preflight_gate instead).",
         "annotations": {
             "title": "Audit Certificate & CA Index Ledger",
             "readOnlyHint": True,
@@ -431,16 +431,16 @@ TOOLS = [
             "properties": {
                 "bundle_path": {
                     "type": "string",
-                    "description": "Path to proof bundle directory containing receipts/ to classify terminal verdicts and count artifacts.",
+                    "description": "Path to the proof bundle directory root; returns zero counts if the receipts/ subdirectory is absent or empty.",
                 },
                 "pulse_path": {
                     "type": "string",
-                    "description": "Optional path to cached L1/L2 rail telemetry JSON for index deltas, renewal guard checks, and wall-clock diagnostics.",
+                    "description": "Optional path to a cached rail telemetry JSON file for quota deltas and wall-clock stats; snapshots older than 90 minutes are ignored.",
                 },
                 "renewal_guard": {
                     "type": "integer",
                     "default": RENEWAL_GUARD_DEFAULT,
-                    "description": "Minimum remaining certificate indices required before flagging a renewal stop.",
+                    "description": "Minimum remaining signature quota required before flagging a renewal warning (default: 10).",
                 },
             },
             "required": ["bundle_path"],

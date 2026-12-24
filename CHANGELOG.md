@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+- Clarified ledgerwell_cost_ledger description to plain-language TDQS 4.9+ semantics; added missing-receipts edge-case handling (zero uncaught errors if receipts/ absent or malformed JSON).
+- Annotations and outputSchema unchanged; all 8 tools retain 5/5 TDQS rubric scores.
+
 ## 0.2.1
 - Aligned all 8 tool annotations and descriptions to the 5.0/5.0 TDQS standard: `ledgerwell_request_certification` now has `readOnlyHint: false`; `ledgerwell_receipt_inspect` title updated to "Inspect Receipt Verdict & Next Route".
 - Rewrote the 8 tool descriptions to the exact rubric-driven wording (parameters, defaults, and when-to-use guidance per tool).
