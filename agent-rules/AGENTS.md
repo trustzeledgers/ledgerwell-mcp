@@ -26,3 +26,15 @@ When a task involves a risk floor, benchmark claim, statistical threshold, model
 ```
 
 Use `python` instead of `python3` on Windows if needed.
+
+## v0.2.0 Workflow (4-stage methodology & cost governance)
+
+1. `ledgerwell_mode_card` - select the mode/coupling (41 modes / 42 coupling rows in `bundled/modes_catalog.json`).
+2. `ledgerwell_create_seal` - seal the hypothesis/input before execution (additive: refuses to overwrite).
+3. `ledgerwell_preflight_gate` (or `ledgerwell_batch_planner`) - Stage-0 gate: verify bundle, confirm additive seal, dedupe by seal sha, require claim/threshold for threshold-gated modes, check budget/renewal guard and `max_index_spend`.
+4. `ledgerwell_request_certification` (with `sign=false` unless explicitly approved) - live Lean-kernel certification only when preflight says GO.
+5. `ledgerwell_verify_bundle` - audit existing receipts offline.
+6. `ledgerwell_receipt_inspect` - interpret read-order (anti-TBC -> P4 -> B_ci vs threshold -> verdict -> E233 -> convert_by_channel -> tier) and the next route.
+7. `ledgerwell_cost_ledger` - account certificate/CA index spend and terminal verdict efficiency.
+
+Terminal non-retry rules: never retry `CERTIFIED-NO` (real floor or axis-does-not-convert), `CALIBRATE` (including P4 downgrade), `THRESHOLD-REQUIRED`, `NO-RECEIPT`, `NOT-TESTABLE`, `EDGE`, or `FORM-SPLIT`. Retry only transient transport/readiness.

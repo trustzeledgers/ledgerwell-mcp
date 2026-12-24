@@ -2,7 +2,6 @@
 node_modules
 out
 *.vsix
-*.key
 *.pem
 *.env
 *private*
@@ -13,3 +12,4 @@ _mk*.py
 # allow marketplace icon
 !media/
 !media/icon.png
+

@@ -169,3 +169,21 @@ Output (no `LEDGERWELL_API_KEY` set; fail-closed NO-RECEIPT):
 
 - Verification checks seal hashes, Ed25519 signatures, seal-to-receipt cross references, and minimal receipt schema. It does **not** re-run the engine, does **not** check the Lean kernel, and does **not** decide trust-anchor publication status.
 - The bundled verifier is a copy of the public bundle's `verifier/verify_bundle.py` (pure Python, zero dependencies).
+
+
+## v0.2.0 tool suite (8 tools)
+
+All tools are exposed over stdio JSON-RPC (MCP). Every tool defines `annotations`, `inputSchema`, and `outputSchema`. All five new tools are read-only, zero-spend, zero disk writes.
+
+| Tool | Purpose |
+|---|---|
+| `ledgerwell_mode_card` | Look up any of the 41 modes / 42 coupling rows in `bundled/modes_catalog.json` (filter by `mode_id`, `family`, `query`). |
+| `ledgerwell_preflight_gate` | Stage-0 zero-spend gate: verify bundle, confirm additive seal, dedupe by seal sha, require claim/threshold on threshold-gated modes, check budget/renewal guard and `max_index_spend`. |
+| `ledgerwell_batch_planner` | Plan a batch offline: dedupe by seal sha, block non-JSON-callable modes, rank by MVI when channel params are given, cap at `max_index_spend`. |
+| `ledgerwell_receipt_inspect` | Parse a receipt and apply the governance read-order; flag terminal non-retry verdicts. |
+| `ledgerwell_cost_ledger` | Audit certificate/CA index spend and terminal verdict efficiency (with optional rail pulse). |
+| `ledgerwell_verify_bundle` | Offline proof-bundle verification (unchanged behavior; description updated for v0.2.0). |
+| `ledgerwell_create_seal` | Additive pre-run seal creation (`output_dir` now defaults to `./seals`). |
+| `ledgerwell_request_certification` | Fail-closed live certification request; `mode` is validated against the catalog (default `certify`); `sign` defaults to false. |
+
+Workflow (see `agent-rules/AGENTS.md`): `ledgerwell_mode_card` -> `ledgerwell_create_seal` -> `ledgerwell_preflight_gate` / `ledgerwell_batch_planner` -> `ledgerwell_request_certification` (only when preflight says GO) -> `ledgerwell_verify_bundle` -> `ledgerwell_receipt_inspect` -> `ledgerwell_cost_ledger`. Terminal non-retry rules: never retry `CERTIFIED-NO` (real floor or axis-does-not-convert), `CALIBRATE`, `THRESHOLD-REQUIRED`, `NO-RECEIPT`, `NOT-TESTABLE`, `EDGE`, or `FORM-SPLIT`.

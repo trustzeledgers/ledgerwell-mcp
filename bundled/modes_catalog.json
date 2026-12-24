@@ -1,0 +1,2113 @@
+{
+  "version": "0.2.0",
+  "n_rows": 42,
+  "n_modes": 41,
+  "modes": [
+    {
+      "mode_id": "certify",
+      "variant": "floor",
+      "family": "core",
+      "title": "certify floor",
+      "theory_anchor": "the Floor Law; bias–variance (variance = A/w, bias² + Bayes noise = B)",
+      "required_params": [],
+      "optional_params": [
+        "value",
+        "score",
+        "truth",
+        "w",
+        "exposure",
+        "group",
+        "control",
+        "threshold",
+        "predicted_B",
+        "estimand",
+        "min_effect",
+        "min_per_class",
+        "min_group_units",
+        "n_shuffle",
+        "seed",
+        "engine_version",
+        "X_block",
+        "target",
+        "self_decomp_r2",
+        "ridge_alpha"
+      ],
+      "threshold_required": true,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: pair shuffle of (value, w)",
+        "verdicts: RESOLVED, SPEND, CALIBRATE, CERTIFIED-NO, CRITICAL-POINT, THRESHOLD-REQUIRED"
+      ],
+      "channel_switch_route": "convert_by_channel",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "EngineRules",
+        "FloorValidity",
+        "CriticalPoint",
+        "Receipt"
+      ],
+      "example_call": {
+        "case": "floor",
+        "plant": "squared errors with mean 2/w + 0.5 over five budgets; tau 0.8 (sqrt(B)=0.71 is below it)",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify",
+      "variant": "discrimination",
+      "family": "core",
+      "title": "certify discrimination",
+      "theory_anchor": "ranking (AUC / Gini), within-group",
+      "required_params": [],
+      "optional_params": [
+        "value",
+        "score",
+        "truth",
+        "w",
+        "exposure",
+        "group",
+        "control",
+        "threshold",
+        "predicted_B",
+        "estimand",
+        "min_effect",
+        "min_per_class",
+        "min_group_units",
+        "n_shuffle",
+        "seed",
+        "engine_version",
+        "X_block",
+        "target",
+        "self_decomp_r2",
+        "ridge_alpha"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: score shuffle (within group)",
+        "verdicts: GREEN-LIGHT, CERTIFIED-NO, INDETERMINATE"
+      ],
+      "channel_switch_route": "Rule D control",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "Discrimination"
+      ],
+      "example_call": {
+        "case": "discrimination",
+        "plant": "a score that carries the truth plus unit noise, in four groups",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "GREEN-LIGHT",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_through_nuisance",
+      "variant": null,
+      "family": "modes",
+      "title": "certify_through_nuisance",
+      "theory_anchor": "instrumental variables; Anderson–Rubin",
+      "required_params": [
+        "y",
+        "x",
+        "z"
+      ],
+      "optional_params": [
+        "controls",
+        "threshold",
+        "estimand",
+        "grid",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: the set must be bounded only with a strong instrument",
+        "verdicts: RESOLVED (the set is the certified β), CERTIFIED-NO (not identified)"
+      ],
+      "channel_switch_route": "a stronger instrument",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "grid"
+        ]
+      },
+      "lean_modules": [
+        "Modes"
+      ],
+      "example_call": {
+        "case": "strong instrument",
+        "plant": "y = 2x + u + e, x = z + u (x endogenous through u), z a strong instrument; beta = 2",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_recoverability",
+      "variant": null,
+      "family": "modes",
+      "title": "certify_recoverability",
+      "theory_anchor": "random-matrix spiked covariance (BBP)",
+      "required_params": [
+        "X"
+      ],
+      "optional_params": [
+        "theta",
+        "n_split",
+        "threshold",
+        "estimand",
+        "n_shuffle",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: feature decoupling null",
+        "verdicts: RESOLVED, CERTIFIED-NO"
+      ],
+      "channel_switch_route": "more samples (n > p/θ²)",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "Modes"
+      ],
+      "example_call": {
+        "case": "spike theta 3",
+        "plant": "400 x 50 noise plus one spike of strength 3 (above the bar sqrt(p/n) = 0.35)",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_horizon",
+      "variant": null,
+      "family": "modes",
+      "title": "certify_horizon",
+      "theory_anchor": "persistence forecast skill",
+      "required_params": [
+        "series"
+      ],
+      "optional_params": [
+        "max_h",
+        "threshold",
+        "estimand",
+        "n_shuffle",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: time shuffle",
+        "verdicts: RESOLVED to h*, CERTIFIED-NO beyond"
+      ],
+      "channel_switch_route": "—",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "max_h",
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "Modes"
+      ],
+      "example_call": {
+        "case": "AR(1) 0.9",
+        "plant": "a persistent AR(1) series, phi 0.9, 600 steps",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_weld",
+      "variant": null,
+      "family": "modes",
+      "title": "certify_weld",
+      "theory_anchor": "common-factor analysis (PC1)",
+      "required_params": [
+        "M"
+      ],
+      "optional_params": [
+        "threshold",
+        "estimand",
+        "n_shuffle",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: column decoupling (3 sd)",
+        "verdicts: WELD-DETECTED, NO-WELD (powered)"
+      ],
+      "channel_switch_route": "legitimacy leg (E87)",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "Weld"
+      ],
+      "example_call": {
+        "case": "welded",
+        "plant": "six sources = one common factor + noise sd 0.5",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "WELD-DETECTED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "mvi",
+      "variant": null,
+      "family": "modes",
+      "title": "mvi",
+      "theory_anchor": "value of the next measurement",
+      "required_params": [
+        "channels"
+      ],
+      "optional_params": [
+        "estimand",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: — (no null; a saturated channel reads CERTIFIED-NO)",
+        "verdicts: SPEND (the top channel), CERTIFIED-NO"
+      ],
+      "channel_switch_route": "an orthogonal channel (E219)",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": []
+      },
+      "lean_modules": [
+        "Modes"
+      ],
+      "example_call": {
+        "case": "three channels",
+        "plant": "the selftest's three channels, one saturated",
+        "source": "server selftest.py (the mode's planted positive through the app)"
+      },
+      "plant_verdict": {
+        "verdict": "SPEND",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_equilibrium",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_equilibrium",
+      "theory_anchor": "game theory: Nash equilibrium selection",
+      "required_params": [
+        "P1"
+      ],
+      "optional_params": [
+        "P2",
+        "A",
+        "B",
+        "w",
+        "samples",
+        "z",
+        "threshold",
+        "estimand",
+        "n_shuffle",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: payoff shuffle; a payoff-equivalent pair must certify no at any w",
+        "verdicts: RESOLVED, SPEND (w* plays), CERTIFIED-NO (the wall)"
+      ],
+      "channel_switch_route": "more plays (SPEND); none past the wall",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "Equilibrium"
+      ],
+      "example_call": {
+        "case": "stag hunt",
+        "plant": "a symmetric stag hunt; per-play payoff variance 1, 200 plays, no declared floor",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_causal",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_causal",
+      "theory_anchor": "causal discovery: Markov equivalence (PC, Meek)",
+      "required_params": [],
+      "optional_params": [
+        "data",
+        "edges",
+        "p",
+        "alpha",
+        "max_cond",
+        "intervention_targets",
+        "log_transform",
+        "threshold",
+        "estimand",
+        "n_shuffle",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: column shuffle must collapse the skeleton",
+        "verdicts: RESOLVED, CERTIFIED-NO, INDETERMINATE"
+      ],
+      "channel_switch_route": "the intervention set that orients the rest",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "GroundedModes"
+      ],
+      "example_call": {
+        "case": "known DAG",
+        "plant": "a four-node DAG with one collider (node 3)",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "CERTIFIED-NO",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_completion",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_completion",
+      "theory_anchor": "low-rank matrix completion (Candès–Recht bar)",
+      "required_params": [
+        "M"
+      ],
+      "optional_params": [
+        "rank",
+        "fracs",
+        "test_frac",
+        "threshold",
+        "estimand",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: value-shuffled matrix must not recover",
+        "verdicts: SPEND, RESOLVED, CERTIFIED-NO, CALIBRATE"
+      ],
+      "channel_switch_route": "more observed entries",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": []
+      },
+      "lean_modules": [
+        "GroundedModesB"
+      ],
+      "example_call": {
+        "case": "rank 2, half observed",
+        "plant": "a 40 x 30 rank-2 matrix plus noise 0.1, half the entries unobserved (null)",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "SPEND",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_tail",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_tail",
+      "theory_anchor": "extreme value theory (GPD)",
+      "required_params": [],
+      "optional_params": [
+        "series",
+        "peaks",
+        "threshold_quantile",
+        "gap",
+        "record_years",
+        "horizons",
+        "per_year",
+        "rel_width_threshold",
+        "threshold",
+        "estimand",
+        "n_boot",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: a horizon inside a long record must not be refused",
+        "verdicts: per horizon RESOLVED / SPEND / CERTIFIED-NO; THRESHOLD-REQUIRED"
+      ],
+      "channel_switch_route": "more record years (identified horizons only)",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_boot"
+        ]
+      },
+      "lean_modules": [
+        "Tail",
+        "CriticalPoint"
+      ],
+      "example_call": {
+        "case": "50 years of peaks",
+        "plant": "150 peaks (3 a year for 50 years) above 10, GPD scale 2, shape 0.1",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "CRITICAL-POINT",
+        "anti_tbc_separates": false,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_observability",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_observability",
+      "theory_anchor": "control: observability Gramian, Cramér–Rao",
+      "required_params": [
+        "A",
+        "C"
+      ],
+      "optional_params": [
+        "steps",
+        "sensor_candidates",
+        "rel_tol",
+        "threshold",
+        "estimand",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: Gramian and PBH tests must agree, else INDETERMINATE",
+        "verdicts: RESOLVED, CERTIFIED-NO"
+      ],
+      "channel_switch_route": "the sensor row that lifts the rank",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": []
+      },
+      "lean_modules": [
+        "GroundedModes"
+      ],
+      "example_call": {
+        "case": "one hidden state",
+        "plant": "three decoupled states; the sensor reads the first two only; candidate sensor s3 reads the third",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "CERTIFIED-NO",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_queue",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_queue",
+      "theory_anchor": "queueing: heavy-traffic (1 − ρ)⁻²",
+      "required_params": [
+        "interarrival",
+        "service"
+      ],
+      "optional_params": [
+        "z",
+        "budget_N",
+        "threshold",
+        "estimand",
+        "n_boot",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": true,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: a ρ = 1 stream must never certify",
+        "verdicts: RESOLVED stable/unstable, SPEND (N* ≤ budget), CERTIFIED-NO, THRESHOLD-REQUIRED"
+      ],
+      "channel_switch_route": "more observations up to N*",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_boot"
+        ]
+      },
+      "lean_modules": [
+        "Queue"
+      ],
+      "example_call": {
+        "case": "rho about 0.7",
+        "plant": "exponential interarrival (mean 1) and service (mean 0.7): a stable queue, rho about 0.7",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_attribution",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_attribution",
+      "theory_anchor": "cooperative games: Shapley, interventional vs conditional",
+      "required_params": [
+        "beta",
+        "R"
+      ],
+      "optional_params": [
+        "names",
+        "K",
+        "adverse_quantile",
+        "n_syn",
+        "w",
+        "threshold",
+        "estimand",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: R = I must read flip rate 0",
+        "verdicts: RESOLVED, CERTIFIED-NO"
+      ],
+      "channel_switch_route": "—",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_syn"
+        ]
+      },
+      "lean_modules": [
+        "GroundedModes"
+      ],
+      "example_call": {
+        "case": "two correlated features",
+        "plant": "a linear model card; income and assets correlate at 0.9",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "CERTIFIED-NO",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_fairness",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_fairness",
+      "theory_anchor": "fairness impossibility (calibration vs equal error rates)",
+      "required_params": [
+        "score",
+        "y",
+        "group"
+      ],
+      "optional_params": [
+        "thresholds",
+        "threshold",
+        "estimand",
+        "n_shuffle",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: random group relabel must send G to about 0",
+        "verdicts: RESOLVED, CERTIFIED-NO"
+      ],
+      "channel_switch_route": "— (the group is a stratifier only)",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "GroundedModes"
+      ],
+      "example_call": {
+        "case": "unequal base rates",
+        "plant": "two groups with base rates 0.5 and 0.2; an imperfect score that depends on the outcome only, not on the group (so its error rates are the same in both groups at any shared threshold)",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": false,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_privacy",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_privacy",
+      "theory_anchor": "auditing machine unlearning",
+      "required_params": [
+        "tau"
+      ],
+      "optional_params": [
+        "T_hat",
+        "var_by_w",
+        "A",
+        "B",
+        "z",
+        "process_sigma",
+        "threshold",
+        "estimand",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: an honest small-B regime must be crossable",
+        "verdicts: RESOLVED, SPEND, CERTIFIED-NO"
+      ],
+      "channel_switch_route": "a white-box process channel",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": []
+      },
+      "lean_modules": [
+        "GroundedModes"
+      ],
+      "example_call": {
+        "case": "honest regime",
+        "plant": "residual influence estimate 0.02; query noise A 0.1, camouflage floor B 0.0001; tolerance 0.1",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "SPEND",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_epi",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_epi",
+      "theory_anchor": "epidemic growth and SIR identifiability",
+      "required_params": [
+        "incidence"
+      ],
+      "optional_params": [
+        "Tg",
+        "Tg_range",
+        "serology_attack_rate",
+        "population",
+        "threshold",
+        "estimand",
+        "n_shuffle",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: time shuffle on r; a flat series is INDETERMINATE",
+        "verdicts: r RESOLVED, p CERTIFIED-NO, R0 RESOLVED / CALIBRATE"
+      ],
+      "channel_switch_route": "a serology survey pins p; contact tracing gives Tg",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "GroundedModesB"
+      ],
+      "example_call": {
+        "case": "growth 0.1 a day",
+        "plant": "Poisson incidence growing at r = 0.1 a day for 40 days; generation time 5 days known",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_portfolio",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_portfolio",
+      "theory_anchor": "Markowitz / Kelly; optimizer's curse (Kan–Zhou)",
+      "required_params": [
+        "R"
+      ],
+      "optional_params": [
+        "threshold",
+        "oos_frac",
+        "T_ladder",
+        "ridge",
+        "n_null",
+        "n_block",
+        "block",
+        "estimand",
+        "seed",
+        "engine_version",
+        "ladder_ends",
+        "T_oos"
+      ],
+      "threshold_required": true,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: joint time permutation (stationarity null)",
+        "verdicts: RESOLVED, SPEND (T*), CERTIFIED-NO, THRESHOLD-REQUIRED"
+      ],
+      "channel_switch_route": "a regime covariate, a different signal, a shorter-memory model, not more history",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_null"
+        ]
+      },
+      "lean_modules": [
+        "Portfolio"
+      ],
+      "example_call": {
+        "case": "iid panel",
+        "plant": "5 assets, 600 periods, iid with a small common mean",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "THRESHOLD-REQUIRED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_portfolio_ensemble",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_portfolio_ensemble",
+      "theory_anchor": "the same, power face",
+      "required_params": [
+        "R"
+      ],
+      "optional_params": [
+        "threshold",
+        "subset_p",
+        "n_portfolios",
+        "oos_frac",
+        "T_ladder",
+        "ridge",
+        "n_null",
+        "n_block",
+        "block",
+        "estimand",
+        "seed",
+        "engine_version",
+        "ladder_ends",
+        "T_oos"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: the same subsets under one joint time permutation",
+        "verdicts: (see card)"
+      ],
+      "channel_switch_route": "as above",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_null"
+        ]
+      },
+      "lean_modules": [
+        "Portfolio"
+      ],
+      "example_call": {
+        "case": "iid panel",
+        "plant": "20 assets, 600 periods, iid",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "THRESHOLD-REQUIRED",
+        "anti_tbc_separates": false,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_portfolio_rolling",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_portfolio_rolling",
+      "theory_anchor": "the same, timescale-relative",
+      "required_params": [
+        "R"
+      ],
+      "optional_params": [
+        "T_is",
+        "T_oos",
+        "step",
+        "subset_p",
+        "n_portfolios",
+        "n_null",
+        "mean_block",
+        "ridge",
+        "n_iid_diag",
+        "n_boot",
+        "threshold",
+        "century_B",
+        "century_p",
+        "record_start",
+        "prereg_sha256",
+        "estimand",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: stationary circular bootstrap; a stationary panel must not fire",
+        "verdicts: fires / does not fire (receipt against Kan–Zhou B = 0)"
+      ],
+      "channel_switch_route": "as above",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_boot",
+          "n_null"
+        ]
+      },
+      "lean_modules": [
+        "Portfolio"
+      ],
+      "example_call": {
+        "case": "iid panel",
+        "plant": "20 assets, 600 periods, iid",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "THRESHOLD-REQUIRED",
+        "anti_tbc_separates": false,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_spatial",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_spatial",
+      "theory_anchor": "geostatistics: variogram, kriging, Zhang infill",
+      "required_params": [
+        "coords",
+        "Z"
+      ],
+      "optional_params": [
+        "threshold",
+        "latlon",
+        "standardize",
+        "n_bins",
+        "n_shuffle",
+        "w_ladder",
+        "n_boot",
+        "tblock",
+        "zhang_tol",
+        "zhang_ratio",
+        "estimand",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": true,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: coordinate shuffle must collapse the structured fraction",
+        "verdicts: RESOLVED, SPEND (w* stations), CERTIFIED-NO, CALIBRATE, THRESHOLD-REQUIRED"
+      ],
+      "channel_switch_route": "a co-kriging covariate, a second modality or a wider extent, not more infill",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_boot",
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "Spatial"
+      ],
+      "example_call": {
+        "case": "range 30, nugget 0.09",
+        "plant": "40 sites on a 100 x 100 plane, 60 replicates of an exponential field (range 30) plus a nugget of sd 0.3",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_impliedvol",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_impliedvol",
+      "theory_anchor": "option-implied density (Breeden–Litzenberger)",
+      "required_params": [
+        "strikes",
+        "iv",
+        "forward",
+        "t_years"
+      ],
+      "optional_params": [
+        "q_tail",
+        "rel_width_threshold",
+        "threshold",
+        "n_grid",
+        "w_ladder",
+        "n_rep",
+        "n_shuffle",
+        "neg_mass_tol",
+        "caveats",
+        "estimand",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: strike ↔ IV shuffle must fail the validity gate",
+        "verdicts: per quantile RESOLVED / CERTIFIED-NO; THRESHOLD-REQUIRED"
+      ],
+      "channel_switch_route": "wider strikes, a declared wing model or a second venue",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_grid",
+          "n_rep",
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "ImpliedVol"
+      ],
+      "example_call": {
+        "case": "a smile, 99% tail",
+        "plant": "17 strikes 60–140 around a forward of 100, a quadratic smile, 3 months; the 99% upper tail",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_selection",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_selection",
+      "theory_anchor": "best-of-M selection (optimizer's curse across candidates)",
+      "required_params": [
+        "R"
+      ],
+      "optional_params": [
+        "oos_frac",
+        "n_null",
+        "block",
+        "threshold",
+        "estimand",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: a pure-noise panel must read CERTIFIED-NO; a planted edge must clear",
+        "verdicts: RESOLVED, SPEND (T_oos*), CERTIFIED-NO, CERTIFIED-NO (did not transfer)"
+      ],
+      "channel_switch_route": "a longer out-of-sample record",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_null"
+        ]
+      },
+      "lean_modules": [
+        "Selection"
+      ],
+      "example_call": {
+        "case": "no edge, M 20",
+        "plant": "20 strategies with no real edge (mean 0, sd 0.01), 500 periods",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "CERTIFIED-NO",
+        "anti_tbc_separates": false,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_interval",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_interval",
+      "theory_anchor": "conformal prediction",
+      "required_params": [
+        "X",
+        "y"
+      ],
+      "optional_params": [
+        "alpha",
+        "w_grid",
+        "n_splits",
+        "threshold",
+        "noise_sigma_declared",
+        "estimand",
+        "n_shuffle",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": true,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: pair shuffle on the calibration axis",
+        "verdicts: RESOLVED, SPEND (w* = A/(τ − B)), CERTIFIED-NO, THRESHOLD-REQUIRED"
+      ],
+      "channel_switch_route": "a better model or features",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle",
+          "n_splits"
+        ]
+      },
+      "lean_modules": [
+        "GroundedModes"
+      ],
+      "example_call": {
+        "case": "noise sd 0.5",
+        "plant": "y linear in 3 features plus noise sd 0.5; the 90% half-width floor is about 0.82; tau 1.2",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_ceiling",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_ceiling",
+      "theory_anchor": "Bayes error (Cover–Hart 1-NN bracket)",
+      "required_params": [
+        "X",
+        "y"
+      ],
+      "optional_params": [
+        "ws",
+        "reps",
+        "threshold",
+        "analytic_bayes_declared",
+        "max_n_nn",
+        "estimand",
+        "n_shuffle",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: label shuffle must send it to chance; a probe beating b_low is INDETERMINATE",
+        "verdicts: SPEND, CALIBRATE (model-limited), CERTIFIED-NO (data ceiling), INDETERMINATE"
+      ],
+      "channel_switch_route": "a new feature modality",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "GroundedModes"
+      ],
+      "example_call": {
+        "case": "noisy labels",
+        "plant": "binary labels from a linear score plus noise sd 0.7; tau 0.2 on the error rate",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "CERTIFIED-NO",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_match",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_match",
+      "theory_anchor": "matched-pair prediction: four floors (candidate, context, completion, interaction)",
+      "required_params": [
+        "M"
+      ],
+      "optional_params": [
+        "mask",
+        "cand_reps",
+        "cell",
+        "rank",
+        "threshold",
+        "estimand",
+        "n_shuffle",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: within-row shuffle must collapse B_int",
+        "verdicts: RESOLVED, SPEND (candidate), SPEND (densify), CERTIFIED-NO (off-manifold)"
+      ],
+      "channel_switch_route": "measure the candidate, densify the pairs, or a trial in context",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "GroundedModesB"
+      ],
+      "example_call": {
+        "case": "relational match",
+        "plant": "40 candidates x 30 contexts: main effects + a rank-1 interaction + noise 0.2; 20% / 60% unobserved by half",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_match_disparity",
+      "variant": null,
+      "family": "grounded",
+      "title": "certify_match_disparity",
+      "theory_anchor": "the fairness composition of `certify_match`",
+      "required_params": [
+        "M",
+        "groups"
+      ],
+      "optional_params": [
+        "mask",
+        "rank",
+        "threshold",
+        "estimand",
+        "seed",
+        "n_shuffle",
+        "engine_version"
+      ],
+      "threshold_required": true,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: group-label shuffle",
+        "verdicts: RESOLVED, SPEND, CERTIFIED-NO, THRESHOLD-REQUIRED"
+      ],
+      "channel_switch_route": "—",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "GroundedModesC"
+      ],
+      "example_call": {
+        "case": "sparser second group",
+        "plant": "the same matrix; group b (rows 20–39) has 60% of its pairs unobserved against 20% for group a",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": false,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_legitimacy",
+      "variant": null,
+      "family": "modes",
+      "title": "certify_legitimacy",
+      "theory_anchor": "held-out validity of a common factor",
+      "required_params": [
+        "M",
+        "y"
+      ],
+      "optional_params": [
+        "confound",
+        "w_grid",
+        "n_folds",
+        "test_frac",
+        "min_effect",
+        "gate_sd",
+        "threshold",
+        "estimand",
+        "n_shuffle",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: target shuffle",
+        "verdicts: GREEN-LIGHT, RESOLVED, SPEND, CALIBRATE, CERTIFIED-NO (SPURIOUS / SPURIOUS-CONFOUND)"
+      ],
+      "channel_switch_route": "measure y in the residual, or a source aligned with the target",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "GroundedModesC"
+      ],
+      "example_call": {
+        "case": "legitimate factor",
+        "plant": "six sources share a factor f; the declared target y = f + noise",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "GREEN-LIGHT",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_divergence_exponent",
+      "variant": null,
+      "family": "modes",
+      "title": "certify_divergence_exponent",
+      "theory_anchor": "risk-limiting audits: polling (p = 2) vs comparison (p = 1)",
+      "required_params": [],
+      "optional_params": [
+        "margins",
+        "w_star",
+        "channel",
+        "alt_channel",
+        "operating_margin",
+        "N",
+        "grid",
+        "alpha",
+        "gamma",
+        "threshold",
+        "estimand",
+        "n_shuffle",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": true,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: pairing shuffle must collapse the slope; a flat series is INDETERMINATE",
+        "verdicts: RESOLVED (finite w*), CERTIFIED-NO, THRESHOLD-REQUIRED, INDETERMINATE"
+      ],
+      "channel_switch_route": "a lower-exponent channel",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "grid",
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "—"
+      ],
+      "example_call": {
+        "case": "comparison audit",
+        "plant": "the named RLA channel 'comparison' at a margin of 0.05 with 10,000 units available",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_role_taxonomy",
+      "variant": null,
+      "family": "modes",
+      "title": "certify_role_taxonomy",
+      "theory_anchor": "the role of a protected attribute in a Boolean rule",
+      "required_params": [
+        "f",
+        "feats"
+      ],
+      "optional_params": [
+        "protected",
+        "proxy",
+        "rates",
+        "tie_proxy",
+        "necessary_frac",
+        "proxy_share_tol",
+        "struct_tol",
+        "max_enum",
+        "threshold",
+        "estimand",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": false,
+      "stop_rules": [
+        "anti-TBC: remove P's total channel: the role must collapse to IRRELEVANT",
+        "verdicts: RESOLVED, CERTIFIED-NO, INDETERMINATE"
+      ],
+      "channel_switch_route": "the pivotal set + direct/total enumeration",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": []
+      },
+      "lean_modules": [
+        "—"
+      ],
+      "example_call": {
+        "case": "not callable as JSON",
+        "plant": "its input f is a Python function (a Boolean decision rule); a JSON call cannot carry one. Run it in Python (lw_certify.certify_role_taxonomy) or from its selftest",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": null,
+        "anti_tbc_separates": null,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_conjugacy",
+      "variant": null,
+      "family": "modes",
+      "title": "certify_conjugacy",
+      "theory_anchor": "sampler dynamics ↔ static error (A = 2τ_int·σ0²)",
+      "required_params": [
+        "chains"
+      ],
+      "optional_params": [
+        "mults",
+        "tol",
+        "threshold",
+        "estimand",
+        "n_boot",
+        "seed",
+        "engine_version",
+        "_seal_name"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: in regime must RESOLVE; out of regime must not",
+        "verdicts: RESOLVED, CALIBRATE, CERTIFIED-NO"
+      ],
+      "channel_switch_route": "a window ≫ τ_int, or the symmetric estimand",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "mults",
+          "n_boot"
+        ]
+      },
+      "lean_modules": [
+        "InverseLaw` (conjugacy law)"
+      ],
+      "example_call": {
+        "case": "AR(1) 0.8 chains",
+        "plant": "six AR(1) chains (phi 0.8, 2000 steps): tau_int = 4.5, so A = 2 * 4.5 * Var",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_eval_binding_floor",
+      "variant": null,
+      "family": "modes",
+      "title": "certify_eval_binding_floor",
+      "theory_anchor": "benchmark comparison: item, numerical, construct floors",
+      "required_params": [
+        "a",
+        "b",
+        "item_counts"
+      ],
+      "optional_params": [
+        "b_num",
+        "bench_names",
+        "threshold",
+        "estimand",
+        "n_null",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: a self-pair true tie must not manufacture a winner",
+        "verdicts: RESOLVED, SPEND (ITEM-BOUND), CERTIFIED-NO (CONSTRUCT / NUMERICAL)"
+      ],
+      "channel_switch_route": "per-task benchmark, one harness, or w* × items",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_null"
+        ]
+      },
+      "lean_modules": [
+        "EvalBindingFloor"
+      ],
+      "example_call": {
+        "case": "four benchmarks",
+        "plant": "model a beats b on all four benchmarks by 0.05–0.10, 1000 items each; harness floor 0.01",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_fast_forward",
+      "variant": null,
+      "family": "modes",
+      "title": "certify_fast_forward",
+      "theory_anchor": "algebraic fast-forward of an iterated map (the residue instrument)",
+      "required_params": [
+        "iterates"
+      ],
+      "optional_params": [
+        "modulus",
+        "word_bits",
+        "classes",
+        "max_order",
+        "max_order_gf2",
+        "fit_fraction",
+        "n_jumps",
+        "checkpoints",
+        "min_evidence_bits",
+        "threshold",
+        "estimand",
+        "n_shuffle",
+        "seed",
+        "engine_version",
+        "wall"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: order-permuted copies of the sequence",
+        "verdicts: RESOLVED, CERTIFIED-NO (read against the declared `wall`)"
+      ],
+      "channel_switch_route": "—",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "FastForward"
+      ],
+      "example_call": {
+        "case": "64-bit LCG",
+        "plant": "600 iterates of a full-state 64-bit LCG, as decimal strings (exact above 2^53)",
+        "source": "server selftest.py (the mode's planted positive through the app)"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_between_footing",
+      "variant": null,
+      "family": "core",
+      "title": "certify_between_footing",
+      "theory_anchor": "one estimand on two footings (registry 493)",
+      "required_params": [
+        "keys_a",
+        "y_a",
+        "keys_b",
+        "y_b"
+      ],
+      "optional_params": [
+        "threshold",
+        "footing_names",
+        "replicates_a",
+        "replicates_b",
+        "keys_c",
+        "y_c",
+        "footing_name_c",
+        "min_pairs",
+        "n_boot",
+        "n_perm",
+        "estimand",
+        "seed",
+        "engine_version"
+      ],
+      "threshold_required": true,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: key permutation of footing b must raise the floor",
+        "verdicts: RESOLVED, CERTIFIED-NO, CRITICAL-POINT, THRESHOLD-REQUIRED, INDETERMINATE"
+      ],
+      "channel_switch_route": "the footing convention, not more data",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_boot"
+        ]
+      },
+      "lean_modules": [
+        "BetweenFooting"
+      ],
+      "example_call": {
+        "case": "matched footings",
+        "plant": "footing B = footing A + N(0, 0.1^2) on 400 shared keys",
+        "source": "server selftest.py (the mode's planted positive through the app)"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_two_resource",
+      "variant": null,
+      "family": "core",
+      "title": "certify_two_resource",
+      "theory_anchor": "the Floor Law on two resources: x = B + A1/w1 + A2/w2",
+      "required_params": [
+        "value",
+        "err",
+        "w1",
+        "w2"
+      ],
+      "optional_params": [
+        "threshold",
+        "names",
+        "n_boot",
+        "n_shuffle",
+        "seed",
+        "estimand",
+        "engine_version"
+      ],
+      "threshold_required": true,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: each resource permuted across cells",
+        "verdicts: RESOLVED, CERTIFIED-NO, CRITICAL-POINT, THRESHOLD-REQUIRED, INDETERMINATE"
+      ],
+      "channel_switch_route": "—",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_boot",
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "—"
+      ],
+      "example_call": {
+        "case": "two lines",
+        "plant": "B 0.3, A1 0.2, A2 -0.5 on two lines",
+        "source": "server selftest.py (the mode's planted positive through the app)"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_currency_compare",
+      "variant": null,
+      "family": "core",
+      "title": "certify_currency_compare",
+      "theory_anchor": "which currency (resource definition) fits",
+      "required_params": [
+        "quantities",
+        "w1a",
+        "w1b",
+        "w2"
+      ],
+      "optional_params": [
+        "labels",
+        "n_boot",
+        "seed",
+        "estimand",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: CI over cells",
+        "verdicts: RESOLVED (PREFERS-a or b), CRITICAL-POINT, INDETERMINATE"
+      ],
+      "channel_switch_route": "—",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_boot"
+        ]
+      },
+      "lean_modules": [
+        "—"
+      ],
+      "example_call": {
+        "case": "planted in w^4",
+        "plant": "the curve is planted in w^4; the compare must prefer w4",
+        "source": "server selftest.py (the mode's planted positive through the app)"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": false,
+        "word": "PREFERS-w4"
+      }
+    },
+    {
+      "mode_id": "certify_extrapolation",
+      "variant": null,
+      "family": "core",
+      "title": "certify_extrapolation",
+      "theory_anchor": "the continuum limit of a refinement study: y(a) = B + A·a^α over declared exponents α (added 2026-12-05, release 0.1.3-7f495cba)",
+      "required_params": [
+        "a",
+        "y",
+        "alphas"
+      ],
+      "optional_params": [
+        "threshold",
+        "group",
+        "estimand",
+        "seed",
+        "n_shuffle"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: the floor mode's pair shuffle, per form",
+        "verdicts: NOT-TESTABLE, FORM-SPLIT, PER-FORM (per-form verdicts passed unchanged), EDGE"
+      ],
+      "channel_switch_route": "a finer spacing: the refinement budget a_b = ((τ² − B)/A)^(1/α) when a form routes SPEND",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "Extrapolation",
+        "FitEdge",
+        "EngineRules"
+      ],
+      "example_call": {
+        "case": "planted limit 3",
+        "plant": "y(a) = 3 + 2 a^2 + N(0, 0.005^2) at 7 spacings; forms alpha 1 and 2",
+        "source": "planted here"
+      },
+      "plant_verdict": {
+        "verdict": "FORM-SPLIT",
+        "anti_tbc_separates": null,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_two_window",
+      "variant": null,
+      "family": "materials",
+      "title": "certify_two_window",
+      "theory_anchor": "learning theory: the registry 506 decision route",
+      "required_params": [
+        "X",
+        "y"
+      ],
+      "optional_params": [
+        "threshold",
+        "low_grid",
+        "high_grid",
+        "reps",
+        "alpha",
+        "predictor",
+        "X_knn",
+        "estimand",
+        "n_shuffle",
+        "n_perm_y",
+        "draws",
+        "seed",
+        "loo",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: target permutation must raise the high-window floor",
+        "verdicts: RESOLVED, CERTIFIED-NO, CRITICAL-POINT, THRESHOLD-REQUIRED (+ `reads.verdict_low`)"
+      ],
+      "channel_switch_route": "the step rule decides a channel (§1A.7)",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "step rule: `Currency"
+      ],
+      "example_call": {
+        "case": "linear target",
+        "plant": "y linear in 8 features, noise sd 0.3",
+        "source": "server selftest.py (the mode's planted positive through the app)"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_manifold_floor",
+      "variant": null,
+      "family": "materials",
+      "title": "certify_manifold_floor",
+      "theory_anchor": "composition-only floor B = E Var(y | composition)",
+      "required_params": [
+        "keys",
+        "y"
+      ],
+      "optional_params": [
+        "threshold",
+        "family",
+        "pool",
+        "control",
+        "reservoir",
+        "predictor",
+        "ground_state",
+        "composition_of",
+        "families",
+        "estimand",
+        "seed",
+        "core_seed",
+        "n_shuffle",
+        "r_rep",
+        "alpha",
+        "knn_k",
+        "min_pairs",
+        "draws",
+        "return_curves",
+        "rng",
+        "rng_reservoir",
+        "rng_matched",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: the core's pair shuffle + external anti-TBC; matched polymorph control",
+        "verdicts: (see card)"
+      ],
+      "channel_switch_route": "richer than composition (structure, a rung)",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "core rule (`EngineRules`)"
+      ],
+      "example_call": {
+        "case": "composition target",
+        "plant": "y linear in the composition block, noise sd 0.05",
+        "source": "server selftest.py (the mode's planted positive through the app)"
+      },
+      "plant_verdict": {
+        "verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_moment_floor",
+      "variant": null,
+      "family": "materials",
+      "title": "certify_moment_floor",
+      "theory_anchor": "the same for magnetism, total vs local moment",
+      "required_params": [
+        "keys"
+      ],
+      "optional_params": [
+        "total_moment",
+        "site_moments",
+        "threshold",
+        "pools",
+        "family",
+        "local_moment",
+        "net_moment",
+        "ground_state",
+        "composition_of",
+        "families",
+        "matched_family",
+        "reservoir",
+        "predictor",
+        "estimand",
+        "seed",
+        "core_seed",
+        "n_shuffle",
+        "r_rep",
+        "min_pairs",
+        "return_curves",
+        "streams",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: as N1",
+        "verdicts: as N1"
+      ],
+      "channel_switch_route": "the local moment sees what the total cancels",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "core rule"
+      ],
+      "example_call": {
+        "case": "antiferromagnetic pool",
+        "plant": "site moments +m / -m, total 0",
+        "source": "server selftest.py (the mode's planted positive through the app)"
+      },
+      "plant_verdict": {
+        "verdict": "CERTIFIED-NO",
+        "anti_tbc_separates": false,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_body_order_ladder",
+      "variant": null,
+      "family": "materials",
+      "title": "certify_body_order_ladder",
+      "theory_anchor": "Theorem 3: a rung converts iff it carries new information",
+      "required_params": [
+        "rungs"
+      ],
+      "optional_params": [
+        "taus",
+        "duplicates",
+        "shuffles",
+        "r2",
+        "rung_names",
+        "step_names",
+        "shuffle_names",
+        "duplicate_names",
+        "ladder",
+        "first_order",
+        "duplicate_band",
+        "r2_dup",
+        "margin",
+        "unit",
+        "order_word",
+        "channel_switch",
+        "resources",
+        "intervals",
+        "verify_leaves",
+        "calc",
+        "seed",
+        "max_fit",
+        "r_rep",
+        "n_shuffle",
+        "knn_k",
+        "alpha",
+        "folds",
+        "shuffle_seeds",
+        "rng",
+        "rng_dup",
+        "min_rows",
+        "interval_alpha",
+        "n_interval",
+        "return_curves",
+        "verify_band",
+        "estimand",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: the duplicate control (Corollary 3.1) and a shuffled null",
+        "verdicts: (see card)"
+      ],
+      "channel_switch_route": "the next new rung",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "Currency",
+        "OrderReach"
+      ],
+      "example_call": {
+        "case": "the record's geometry",
+        "plant": "three rung floors, two duplicates, two shuffles (the record's three-floor geometry)",
+        "source": "server selftest.py (the mode's planted positive through the app)"
+      },
+      "plant_verdict": {
+        "verdict": "EXHAUSTION NOT ESTABLISHED",
+        "anti_tbc_separates": true,
+        "word": null
+      }
+    },
+    {
+      "mode_id": "certify_pin_coordinate",
+      "variant": null,
+      "family": "materials",
+      "title": "certify_pin_coordinate",
+      "theory_anchor": "B = E Var(y | x, composition): known parameters as arms",
+      "required_params": [
+        "keys",
+        "x"
+      ],
+      "optional_params": [
+        "y",
+        "threshold",
+        "plan",
+        "family",
+        "families",
+        "license",
+        "project",
+        "return_coordinates",
+        "calibrate",
+        "ladder",
+        "estimand",
+        "seed",
+        "core_seed",
+        "rng",
+        "predictor",
+        "n_shuffle",
+        "r_rep",
+        "alpha",
+        "knn_k",
+        "min_pairs",
+        "range_gate",
+        "ood_percentile",
+        "return_curves",
+        "engine_version"
+      ],
+      "threshold_required": false,
+      "json_callable": true,
+      "stop_rules": [
+        "anti-TBC: arm and target controls",
+        "verdicts: the core ladder; the license by receipt or anchor"
+      ],
+      "channel_switch_route": "—",
+      "cost_profile": {
+        "cert_index_if_signed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
+      },
+      "lean_modules": [
+        "core rule"
+      ],
+      "example_call": {
+        "case": "arm target",
+        "plant": "y = 1.3 * arm + N(0, 0.05^2)",
+        "source": "server selftest.py (the mode's planted positive through the app)"
+      },
+      "plant_verdict": {
+        "verdict": "CERTIFIED-NO",
+        "anti_tbc_separates": false,
+        "word": null
+      }
+    }
+  ]
+}

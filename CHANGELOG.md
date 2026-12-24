@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+- Added the 42-coupling mode catalog (`bundled/modes_catalog.json`) with 41 modes / 42 coupling rows, public metadata only.
+- Added 5 read-only, zero-spend tools: `ledgerwell_mode_card`, `ledgerwell_preflight_gate`, `ledgerwell_batch_planner`, `ledgerwell_receipt_inspect`, and `ledgerwell_cost_ledger`.
+- Polished the 3 existing tool schemas and descriptions to the 5.0/5.0 standard (exact inputSchema defaults, enums, examples; outputSchema on every tool).
+- `ledgerwell_request_certification` now validates `mode` against the catalog (default `certify`) and exposes `sign` (default false).
+- `ledgerwell_create_seal` `output_dir` now defaults to `./seals`.
+
 ## 0.1.4
 - Made `ledgerwell_create_seal` strictly additive: it now fails with an explicit error when `<name>.seal.json` already exists instead of overwriting the pre-run commitment.
 - Updated the `ledgerwell_create_seal` description to state the additive behavior and existing-file error case.

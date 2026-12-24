@@ -3,5 +3,5 @@ node_modules
 out
 src
 *.vsix
-*.key
 *.pem
+

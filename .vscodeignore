@@ -8,8 +8,8 @@ node_modules
 .DS_Store
 _mk*.py
 *.vsix
-*.key
 *.pem
 *.env
 *private*
 *salts*
+
