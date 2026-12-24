@@ -2,7 +2,7 @@
   "name": "ledgerwell-verifier",
   "displayName": "LedgerWell Verifier",
   "description": "Offline verification of LedgerWell proof bundles: seal hashes, Ed25519 signatures, and fail-closed boundary spec.",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "publisher": "trustzeledgers",
   "license": "MIT",
   "engines": {

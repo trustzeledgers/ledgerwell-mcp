@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+- Removed the `Destructive` badge from `ledgerwell_create_seal` by setting `destructiveHint: false`.
+- Rewrote all three MCP tool descriptions into short, direct sentences that state parameter interactions, defaults, and valid values without nested parentheticals.
+- Bumped extension version to 0.1.3.
+
 ## 0.1.2
 - Upgraded MCP tool schemas: added `annotations`, `outputSchema`, `enum`/`default`/`examples` constraints, and sibling-routing descriptions ("Use X instead of Y when Z") for all three tools.
 - Expanded README with copy-paste MCP config snippets (Claude Code, Cursor, Cline, OpenCode), JSON input/output examples, and a fail-closed verdict table.
