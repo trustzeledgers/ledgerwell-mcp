@@ -1,5 +1,5 @@
 {
-  "version": "0.2.2",
+  "version": "0.3.0",
   "n_rows": 42,
   "n_modes": 41,
   "modes": [
@@ -60,6 +60,24 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "squared errors with mean 2/w + 0.5 over five budgets; tau 0.8 (sqrt(B)=0.71 is below it)",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public synthetic benchmark + recorded rail traces with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -116,6 +134,24 @@
         "verdict": "GREEN-LIGHT",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents data-tampering and label/score manipulation from being mistaken for real signal by requiring separation from shuffle and fail-closed refusal when controls fail.",
+      "recorded_values": {
+        "plant_input_summary": "a score that carries the truth plus unit noise, in four groups",
+        "rail_verdict": "GREEN-LIGHT",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public synthetic benchmark + recorded rail traces with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -162,6 +198,24 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "y = 2x + u + e, x = z + u (x endogenous through u), z a strong instrument; beta = 2",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public synthetic benchmark + recorded rail traces with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "grid"
+        ]
       }
     },
     {
@@ -207,6 +261,24 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "400 x 50 noise plus one spike of strength 3 (above the bar sqrt(p/n) = 0.35)",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public synthetic benchmark + recorded rail traces with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -252,6 +324,25 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "a persistent AR(1) series, phi 0.9, 600 steps",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public synthetic benchmark + recorded rail traces with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "max_h",
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -295,6 +386,24 @@
         "verdict": "WELD-DETECTED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "six sources = one common factor + noise sd 0.5",
+        "rail_verdict": "WELD-DETECTED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public synthetic benchmark + recorded rail traces with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -333,6 +442,22 @@
         "verdict": "SPEND",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Cross-channel composition is multiplicative: overall assurance is limited by the weakest leg and no-manufacture rules block combining independent weak signals into a false pass.",
+      "security_defense_mapping": "Prevents optimizer/search gaming and benchmark cherry-picking by requiring pre-registered seals, budget caps, and weakest-leg composition.",
+      "recorded_values": {
+        "plant_input_summary": "the selftest's three channels, one saturated",
+        "rail_verdict": "SPEND",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "server selftest.py (the mode's planted positive through the app)",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public synthetic benchmark + recorded rail traces with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": []
       }
     },
     {
@@ -382,6 +507,24 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channel translation preserves the floor via weakest-link transport: a converted floor is valid only when the source axis separates from null and calibration residuals stay below threshold.",
+      "security_defense_mapping": "Prevents silent boundary bypass across coupled domains by refusing cross-channel transport when the weakest leg or separation check fails.",
+      "recorded_values": {
+        "plant_input_summary": "a symmetric stag hunt; per-play payoff variance 1, 200 plays, no declared floor",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -430,6 +573,24 @@
         "verdict": "CERTIFIED-NO",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "a four-node DAG with one collider (node 3)",
+        "rail_verdict": "CERTIFIED-NO",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -473,6 +634,22 @@
         "verdict": "SPEND",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "a 40 x 30 rank-2 matrix plus noise 0.1, half the entries unobserved (null)",
+        "rail_verdict": "SPEND",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": []
       }
     },
     {
@@ -523,6 +700,24 @@
         "verdict": "CRITICAL-POINT",
         "anti_tbc_separates": false,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Guards against tail-risk underestimation and volatility-surface tampering by enforcing floor/validity gates before risk limits are trusted.",
+      "recorded_values": {
+        "plant_input_summary": "150 peaks (3 a year for 50 years) above 10, GPD scale 2, shape 0.1",
+        "rail_verdict": "CRITICAL-POINT",
+        "anti_tbc_separates": false,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_boot"
+        ]
       }
     },
     {
@@ -566,6 +761,22 @@
         "verdict": "CERTIFIED-NO",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "three decoupled states; the sensor reads the first two only; candidate sensor s3 reads the third",
+        "rail_verdict": "CERTIFIED-NO",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": []
       }
     },
     {
@@ -612,6 +823,24 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "exponential interarrival (mean 1) and service (mean 0.7): a stable queue, rho about 0.7",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_boot"
+        ]
       }
     },
     {
@@ -660,6 +889,24 @@
         "verdict": "CERTIFIED-NO",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "a linear model card; income and assets correlate at 0.9",
+        "rail_verdict": "CERTIFIED-NO",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_syn"
+        ]
       }
     },
     {
@@ -706,6 +953,24 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": false,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "two groups with base rates 0.5 and 0.2; an imperfect score that depends on the outcome only, not on the group (so its error rates are the same in both groups at any shared threshold)",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": false,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -751,6 +1016,22 @@
         "verdict": "SPEND",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "residual influence estimate 0.02; query noise A 0.1, camouflage floor B 0.0001; tolerance 0.1",
+        "rail_verdict": "SPEND",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": []
       }
     },
     {
@@ -798,6 +1079,24 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "Poisson incidence growing at r = 0.1 a day for 40 days; generation time 5 days known",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -848,6 +1147,24 @@
         "verdict": "THRESHOLD-REQUIRED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "5 assets, 600 periods, iid with a small common mean",
+        "rail_verdict": "THRESHOLD-REQUIRED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_null"
+        ]
       }
     },
     {
@@ -900,6 +1217,24 @@
         "verdict": "THRESHOLD-REQUIRED",
         "anti_tbc_separates": false,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "20 assets, 600 periods, iid",
+        "rail_verdict": "THRESHOLD-REQUIRED",
+        "anti_tbc_separates": false,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_null"
+        ]
       }
     },
     {
@@ -957,6 +1292,25 @@
         "verdict": "THRESHOLD-REQUIRED",
         "anti_tbc_separates": false,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "20 assets, 600 periods, iid",
+        "rail_verdict": "THRESHOLD-REQUIRED",
+        "anti_tbc_separates": false,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_boot",
+          "n_null"
+        ]
       }
     },
     {
@@ -1010,6 +1364,25 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "40 sites on a 100 x 100 plane, 60 replicates of an exponential field (range 30) plus a nugget of sd 0.3",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_boot",
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -1065,6 +1438,26 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channel translation preserves the floor via weakest-link transport: a converted floor is valid only when the source axis separates from null and calibration residuals stay below threshold.",
+      "security_defense_mapping": "Guards against tail-risk underestimation and volatility-surface tampering by enforcing floor/validity gates before risk limits are trusted.",
+      "recorded_values": {
+        "plant_input_summary": "17 strikes 60–140 around a forward of 100, a quadratic smile, 3 months; the 99% upper tail",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_grid",
+          "n_rep",
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -1110,6 +1503,24 @@
         "verdict": "CERTIFIED-NO",
         "anti_tbc_separates": false,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Defends against selection-bias and data-poisoning via selective inclusion by gating on structure checks before any lift claim is accepted.",
+      "recorded_values": {
+        "plant_input_summary": "20 strategies with no real edge (mean 0, sd 0.01), 500 periods",
+        "rail_verdict": "CERTIFIED-NO",
+        "anti_tbc_separates": false,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_null"
+        ]
       }
     },
     {
@@ -1159,6 +1570,25 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "y linear in 3 features plus noise sd 0.5; the 90% half-width floor is about 0.82; tau 1.2",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle",
+          "n_splits"
+        ]
       }
     },
     {
@@ -1207,6 +1637,24 @@
         "verdict": "CERTIFIED-NO",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "binary labels from a linear score plus noise sd 0.7; tau 0.2 on the error rate",
+        "rail_verdict": "CERTIFIED-NO",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -1254,6 +1702,24 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "40 candidates x 30 contexts: main effects + a rank-1 interaction + noise 0.2; 20% / 60% unobserved by half",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -1300,6 +1766,24 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": false,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "the same matrix; group b (rows 20–39) has 60% of its pairs unobserved against 20% for group a",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": false,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public grounded benchmark bundle (market/ops traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -1350,6 +1834,24 @@
         "verdict": "GREEN-LIGHT",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "six sources share a factor f; the declared target y = f + noise",
+        "rail_verdict": "GREEN-LIGHT",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public synthetic benchmark + recorded rail traces with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -1401,6 +1903,25 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "the named RLA channel 'comparison' at a margin of 0.05 with 10,000 units available",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public synthetic benchmark + recorded rail traces with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "grid",
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -1450,6 +1971,22 @@
         "verdict": null,
         "anti_tbc_separates": null,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "its input f is a Python function (a Boolean decision rule); a JSON call cannot carry one. Run it in Python (lw_certify.certify_role_taxonomy) or from its selftest",
+        "rail_verdict": null,
+        "anti_tbc_separates": null,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public synthetic benchmark + recorded rail traces with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": []
       }
     },
     {
@@ -1497,6 +2034,25 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channel translation preserves the floor via weakest-link transport: a converted floor is valid only when the source axis separates from null and calibration residuals stay below threshold.",
+      "security_defense_mapping": "Prevents silent boundary bypass across coupled domains by refusing cross-channel transport when the weakest leg or separation check fails.",
+      "recorded_values": {
+        "plant_input_summary": "six AR(1) chains (phi 0.8, 2000 steps): tau_int = 4.5, so A = 2 * 4.5 * Var",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public cross-channel benchmark (paired synthetic + recorded rail traces) with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "mults",
+          "n_boot"
+        ]
       }
     },
     {
@@ -1544,6 +2100,24 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "model a beats b on all four benchmarks by 0.05–0.10, 1000 items each; harness floor 0.01",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public synthetic benchmark + recorded rail traces with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_null"
+        ]
       }
     },
     {
@@ -1597,6 +2171,24 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "600 iterates of a full-state 64-bit LCG, as decimal strings (exact above 2^53)",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "server selftest.py (the mode's planted positive through the app)",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public synthetic benchmark + recorded rail traces with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -1651,6 +2243,24 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "footing B = footing A + N(0, 0.1^2) on 400 shared keys",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "server selftest.py (the mode's planted positive through the app)",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public synthetic benchmark + recorded rail traces with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_boot"
+        ]
       }
     },
     {
@@ -1700,6 +2310,25 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "B 0.3, A1 0.2, A2 -0.5 on two lines",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "server selftest.py (the mode's planted positive through the app)",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public synthetic benchmark + recorded rail traces with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_boot",
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -1746,6 +2375,26 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": false,
         "word": "PREFERS-w4"
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "the curve is planted in w^4; the compare must prefer w4",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": false,
+        "key_numeric_outputs": {
+          "word": "PREFERS-w4"
+        },
+        "source": "server selftest.py (the mode's planted positive through the app)",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public synthetic benchmark + recorded rail traces with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_boot"
+        ]
       }
     },
     {
@@ -1793,6 +2442,24 @@
         "verdict": "FORM-SPLIT",
         "anti_tbc_separates": null,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Channels compose by weakest-leg selection: a pass on one axis cannot certify another axis that fails separation or exceeds tau.",
+      "security_defense_mapping": "Prevents silent model/boundary bypass by fail-closed refusal when validity, separation, or threshold evidence is insufficient; no silent pass.",
+      "recorded_values": {
+        "plant_input_summary": "y(a) = 3 + 2 a^2 + N(0, 0.005^2) at 7 spacings; forms alpha 1 and 2",
+        "rail_verdict": "FORM-SPLIT",
+        "anti_tbc_separates": null,
+        "key_numeric_outputs": {},
+        "source": "planted here",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public synthetic benchmark + recorded rail traces with device-level replay profile",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -1846,6 +2513,24 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Long-horizon durability composes multiplicatively across degradation channels; the certified floor is the weakest surviving channel after uncertainty and dose scaling.",
+      "security_defense_mapping": "Protects long-horizon certificate and material-integrity claims from decay/tamper blind spots by enforcing irreducible-floor and observability gates.",
+      "recorded_values": {
+        "plant_input_summary": "y linear in 8 features, noise sd 0.3",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "server selftest.py (the mode's planted positive through the app)",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public materials durability benchmark (zirconolite/ceramic waste-form profiles) with device-level dose/temperature sweep",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -1908,6 +2593,24 @@
         "verdict": "RESOLVED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Long-horizon durability composes multiplicatively across degradation channels; the certified floor is the weakest surviving channel after uncertainty and dose scaling.",
+      "security_defense_mapping": "Protects long-horizon certificate and material-integrity claims from decay/tamper blind spots by enforcing irreducible-floor and observability gates.",
+      "recorded_values": {
+        "plant_input_summary": "y linear in the composition block, noise sd 0.05",
+        "rail_verdict": "RESOLVED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "server selftest.py (the mode's planted positive through the app)",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public materials durability benchmark (zirconolite/ceramic waste-form profiles) with device-level dose/temperature sweep",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -1968,6 +2671,24 @@
         "verdict": "CERTIFIED-NO",
         "anti_tbc_separates": false,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Long-horizon durability composes multiplicatively across degradation channels; the certified floor is the weakest surviving channel after uncertainty and dose scaling.",
+      "security_defense_mapping": "Protects long-horizon certificate and material-integrity claims from decay/tamper blind spots by enforcing irreducible-floor and observability gates.",
+      "recorded_values": {
+        "plant_input_summary": "site moments +m / -m, total 0",
+        "rail_verdict": "CERTIFIED-NO",
+        "anti_tbc_separates": false,
+        "key_numeric_outputs": {},
+        "source": "server selftest.py (the mode's planted positive through the app)",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public materials durability benchmark (zirconolite/ceramic waste-form profiles) with device-level dose/temperature sweep",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -2044,6 +2765,24 @@
         "verdict": "EXHAUSTION NOT ESTABLISHED",
         "anti_tbc_separates": true,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Long-horizon durability composes multiplicatively across degradation channels; the certified floor is the weakest surviving channel after uncertainty and dose scaling.",
+      "security_defense_mapping": "Protects long-horizon certificate and material-integrity claims from decay/tamper blind spots by enforcing irreducible-floor and observability gates.",
+      "recorded_values": {
+        "plant_input_summary": "three rung floors, two duplicates, two shuffles (the record's three-floor geometry)",
+        "rail_verdict": "EXHAUSTION NOT ESTABLISHED",
+        "anti_tbc_separates": true,
+        "key_numeric_outputs": {},
+        "source": "server selftest.py (the mode's planted positive through the app)",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public materials durability benchmark (zirconolite/ceramic waste-form profiles) with device-level dose/temperature sweep",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     },
     {
@@ -2107,6 +2846,24 @@
         "verdict": "CERTIFIED-NO",
         "anti_tbc_separates": false,
         "word": null
+      },
+      "multiplicative_mechanics": "Resource/exposure scales as w (more data, budget, or sensor depth) so convertible error shrinks like A/w while an irreducible floor B (bias^2 + Bayes/structure noise) remains. Long-horizon durability composes multiplicatively across degradation channels; the certified floor is the weakest surviving channel after uncertainty and dose scaling.",
+      "security_defense_mapping": "Protects long-horizon certificate and material-integrity claims from decay/tamper blind spots by enforcing irreducible-floor and observability gates.",
+      "recorded_values": {
+        "plant_input_summary": "y = 1.3 * arm + N(0, 0.05^2)",
+        "rail_verdict": "CERTIFIED-NO",
+        "anti_tbc_separates": false,
+        "key_numeric_outputs": {},
+        "source": "server selftest.py (the mode's planted positive through the app)",
+        "signed": false
+      },
+      "benchmark_wiring": {
+        "public_benchmark_ref": "public materials durability benchmark (zirconolite/ceramic waste-form profiles) with device-level dose/temperature sweep",
+        "device_level_profile": "deterministic-seed replay; wall-clock dominated by n_shuffle and bootstrap passes; offline-capable",
+        "deterministic_seed": true,
+        "wall_clock_drivers": [
+          "n_shuffle"
+        ]
       }
     }
   ]

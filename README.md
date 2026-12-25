@@ -1,75 +1,43 @@
-[![Glama MCP server](https://glama.ai)](https://glama.ai)\n\n[![Open VSX Version](https://shields.io)](https://open-vsx.org)
+[![Glama MCP server](https://img.shields.io/badge/Glama-MCP%20server-2ea44f)](https://glama.ai/mcp/servers/trustzeledgers/ledgerwell-mcp)
+[![Open VSX](https://img.shields.io/badge/Open%20VSX-trustzeledgers-6d5efc)](https://open-vsx.org/namespace/trustzeledgers)
 
-# LedgerWell Verifier (VS Code)
+# LedgerWell Verifier (VS Code / MCP)
 
-[Glama MCP server listing (score/maintenance)](https://glama.ai/mcp/servers/trustzeledgers/ledgerwell-mcp)
+Offline-first verification rail for coding and security agents. It verifies LedgerWell proof bundles, seals pre-run commitments, and applies fail-closed boundary checks so agents do not upgrade "no evidence" or "invalid boundary" into a pass.
 
-Offline, zero-cloud-dependency VS Code extension that embeds the LedgerWell proof-bundle verification workflow.
+Published by **Ledgerwell Verification Services PLC**.
 
-## What it does
+## What this is (and is not)
 
-- **Status bar gate indicator**: shows `LedgerWell: Ready`, `LedgerWell: BUNDLE: VALID`, or `LedgerWell: BUNDLE: INVALID` when a workspace contains `seals/` and `receipts/`.
-- **LedgerWell: Verify Proof Bundle** (`ledgerwell.verifyBundle`): runs the zero-dependency Python verifier (`verifier/verify_bundle.py` in the workspace, or the bundled copy) and surfaces per-file PASS/FAIL diagnostics on failing seal or receipt JSON files.
-- **LedgerWell: Create Pre-Run SHA-256 Seal** (`ledgerwell.sealFile`): hashes the active editor file (SHA-256 over canonical seal body minus `sha256`), records a UTC timestamp, and writes a canonical `<name>.seal.json` commitment next to the file before execution.
-- **LedgerWell: View Fail-Closed Boundary Spec** (`ledgerwell.inspectKernelSpec`): opens a Markdown view explaining the fail-closed boundary rules (`NO-RECEIPT`, `P4-REFUSED`, `CERTIFIED-NO`, `CALIBRATE`, `THRESHOLD-REQUIRED`, `E233`/OK) that prevent fail-open certification.
+- **Is:** A zero-cloud-dependency VS Code extension + stdio MCP server that verifies seals/signatures/receipts, plans zero-spend preflight checks, inspects verdicts in read order, and runs local privacy/long-horizon/optimizer guardrail tools.
+- **Is not:** A solver, a model-training system, or a certificate authority. It exposes public metadata, public benchmark wiring, recorded rail values, and offline/API interface schemas only. No proprietary solver internals, no private keys, no salts, no PII.
 
-## Requirements
+## Fail-closed inference guardrail (security/cyber-defense rationale)
 
-- Python 3.10+ available as `python` or `python3` on PATH (only for bundle verification).
-- No network access, no telemetry, no cloud dependency.
+Use the rail as an inference guardrail against hallucinated certainty, data tampering, and fail-open boundary bugs:
 
-## Install
+1. **Seal before execution** (`ledgerwell_create_seal`) - additive pre-run commitment.
+2. **Preflight before spend** (`ledgerwell_preflight_gate` / `ledgerwell_batch_planner`) - verify bundle, confirm seal, dedupe, require threshold, enforce budget (`max_index_spend=0` for planning).
+3. **Unsigned rail check first** (`ledgerwell_request_certification` with `sign=false`) - never spend a signature index by default.
+4. **Read-order inspection** (`ledgerwell_receipt_inspect`) - anti-TBC/separation -> P4/validity -> B_ci vs threshold -> verdict -> E233/convert_by_channel -> evidence tier.
+5. **Signed receipt only on explicit approval** (`sign=true` only when a human approves). Missing key/endpoint => `NO-RECEIPT` (stop; no fabricated certificate).
+6. **Verify before citing** (`ledgerwell_verify_bundle`) - any `INVALID`/FAIL is a hard stop.
 
-```bash
-code --install-extension ledgerwell-verifier-0.1.0.vsix
-```
+Terminal non-retry: `CERTIFIED-NO` (real floor or axis-does-not-convert), `CALIBRATE`, `THRESHOLD-REQUIRED`, `NO-RECEIPT`, `NOT-TESTABLE`, `EDGE`, `FORM-SPLIT`.
 
-Or in VS Code: Extensions view -> `...` menu -> `Install from VSIX...` -> select `ledgerwell-verifier-0.1.0.vsix`.
-
-## Verify the LedgerWell proof bundle
-
-1. Open the `ledgerwell-proof-bundle` folder in VS Code.
-2. Run `LedgerWell: Verify Proof Bundle` from the Command Palette.
-3. The status bar and Problems panel show the result. Exit-0 verification reports `BUNDLE: VALID`.
-
-## MCP server (for AI coding agents)
+## MCP server (11 tools)
 
 Zero-dependency stdio MCP server (`mcp/ledgerwell_mcp.py`, Python 3.10+ stdlib only). No network access, no telemetry.
 
-### Config snippets (copy-paste)
+### Install / wire (copy-paste)
 
-**Claude Code** (`~/.claude.json` or project `.mcp.json`):
+**Claude Code** (`~/.claude.json` or `.mcp.json`):
 ```json
 {
   "mcpServers": {
     "ledgerwell": {
       "command": "python3",
       "args": ["/absolute/path/to/vscode-extension/mcp/ledgerwell_mcp.py"]
-    }
-  }
-}
-```
-
-**Cursor** (`.cursor/mcp.json`):
-```json
-{
-  "mcpServers": {
-    "ledgerwell": {
-      "command": "python3",
-      "args": ["/absolute/path/to/vscode-extension/mcp/ledgerwell_mcp.py"]
-    }
-  }
-}
-```
-
-**Cline** (Cline MCP settings):
-```json
-{
-  "mcpServers": {
-    "ledgerwell": {
-      "command": "python3",
-      "args": ["/absolute/path/to/vscode-extension/mcp/ledgerwell_mcp.py"],
-      "disabled": false
     }
   }
 }
@@ -89,104 +57,159 @@ Zero-dependency stdio MCP server (`mcp/ledgerwell_mcp.py`, Python 3.10+ stdlib o
 
 On Windows, use `python` instead of `python3` if needed.
 
-### Tools (input/output examples)
+## Tools (all 11) with examples
 
-#### `ledgerwell_create_seal` (pre-run commitment; writes local `.seal.json`)
-Input:
-```json
-{
-  "name": "dd_floor_gate",
-  "file_path": "./experiments/run_config.json",
-  "hypothesis": "Brier floor remains below tau=0.12 on next window",
-  "data": "polymarket snapshot 2026-12-23",
-  "output_dir": "./seals"
-}
-```
-Output:
-```json
-{
-  "ok": true,
-  "status": "SEALED",
-  "seal_path": "./seals/dd_floor_gate.seal.json",
-  "sha256": "<sha256-hex>",
-  "seal": { "name": "dd_floor_gate", "sealed_at": "2026-12-23T00:00:00Z", "data": "polymarket snapshot 2026-12-23", "prediction": {"expectation": "..."}, "sha256": "<sha256-hex>" }
-}
-```
+| Tool | Purpose | Safety |
+|---|---|---|
+| `ledgerwell_verify_bundle` | Offline verify seals/signatures/cross-refs | read-only, local |
+| `ledgerwell_create_seal` | Additive pre-run SHA-256 seal | local write (additive), no overwrite |
+| `ledgerwell_request_certification` | Fail-closed live certification request | `sign=false` default; NO-RECEIPT when unavailable |
+| `ledgerwell_mode_card` | Inspect 41 modes / 42 couplings | read-only, local |
+| `ledgerwell_preflight_gate` | Stage-0 zero-spend gate | read-only, local |
+| `ledgerwell_batch_planner` | Dedupe/cap multi-run plan | read-only, local |
+| `ledgerwell_receipt_inspect` | Verdict read-order + next route | read-only, local |
+| `ledgerwell_cost_ledger` | Local quota/spend/yield accounting | read-only, local |
+| `ledgerwell_privacy_attest` | Salted commitment invariant checks (zero PII) | read-only, local |
+| `ledgerwell_zirconolite_floor` | Physical/long-horizon floor evaluation | read-only, local |
+| `ledgerwell_optimizer_plan` | Optimizer/advanced prediction workflow routing | read-only, local |
 
-#### `ledgerwell_verify_bundle` (offline, read-only)
+### `ledgerwell_verify_bundle`
 Input:
 ```json
 { "bundle_path": "./ledgerwell-proof-bundle" }
 ```
-Output:
+Output (example):
 ```json
-{
-  "ok": true,
-  "status": "VALID",
-  "summary": { "pass": 15, "fail": 0, "total": 15 },
-  "files": [{ "kind": "seal", "name": "example.seal.json", "status": "PASS", "ok": true, "message": "seal hash matches (compact)" }],
-  "output": "..."
-}
+{ "ok": true, "status": "VALID", "summary": { "pass": 15, "fail": 0, "total": 15 } }
 ```
 
-#### `ledgerwell_request_certification` (fail-closed; live certification)
+### `ledgerwell_create_seal`
+Input:
+```json
+{ "name": "dd_floor_gate", "hypothesis": "Brier floor remains below tau=0.12", "output_dir": "./seals" }
+```
+Output (example):
+```json
+{ "ok": true, "status": "SEALED", "seal_path": "./seals/dd_floor_gate.seal.json", "sha256": "<sha256-hex>" }
+```
+
+### `ledgerwell_request_certification`
+Input:
+```json
+{ "mode": "certify", "claim": "floor <= 0.12", "bundle_path": "./ledgerwell-proof-bundle", "sign": false }
+```
+Output (fail-closed example):
+```json
+{ "ok": false, "status": "NO-RECEIPT", "verdict": "NO-RECEIPT", "fail_closed": true }
+```
+
+### `ledgerwell_mode_card`
+Input:
+```json
+{ "mode_id": "certify_conjugacy", "family": "all" }
+```
+Output (example fields): includes `multiplicative_mechanics`, `security_defense_mapping`, `recorded_values`, `lean_modules`, `benchmark_wiring`.
+
+### `ledgerwell_preflight_gate`
+Input:
+```json
+{ "bundle_path": "./ledgerwell-proof-bundle", "mode": "certify", "seal_name": "dd_floor_gate", "claim": "floor <= 0.12", "threshold": 0.12, "max_index_spend": 0 }
+```
+Output (example):
+```json
+{ "ok": true, "status": "GO", "decision": "GO", "estimated_index_spend": 1 }
+```
+
+### `ledgerwell_batch_planner`
+Input:
+```json
+{ "bundle_path": "./ledgerwell-proof-bundle", "max_index_spend": 2, "candidates": [{"mode":"certify","seal_name":"dd_floor_gate","threshold":0.12}] }
+```
+Output (example):
+```json
+{ "ok": true, "status": "OK", "planned": [{"mode":"certify"}], "deferred": [], "reuse_count": 0 }
+```
+
+### `ledgerwell_receipt_inspect`
+Input:
+```json
+{ "receipt_path": "./receipts/example.receipt.json" }
+```
+Output (example):
+```json
+{ "ok": true, "status": "OK", "verdicts": ["CERTIFIED-NO"], "terminal_non_retry": ["CERTIFIED-NO"] }
+```
+
+### `ledgerwell_cost_ledger`
+Input:
+```json
+{ "bundle_path": "./ledgerwell-proof-bundle", "renewal_guard": 10 }
+```
+Output (example):
+```json
+{ "ok": true, "status": "OK", "receipts": { "on_disk_total": 8, "terminal_verdicts": [] }, "notes": ["no pulse supplied; index headroom unknown"] }
+```
+
+### `ledgerwell_privacy_attest` (zero PII)
 Input:
 ```json
 {
-  "bundle_path": "./ledgerwell-proof-bundle",
-  "claim": "dd floor transfer within 25% band",
-  "mode": "drawdown-transfer"
+  "commitment_sha256": "<64-hex-sha256-of-SALT||canonical_aggregates_json>",
+  "predicates": [
+    {"metric": "collateralization_ratio", "op": ">=", "bound": 1.2, "observed_or_committed": 1.35},
+    {"metric": "concentration_cap", "op": "<=", "bound": 0.25, "observed_or_committed": 0.18}
+  ]
 }
 ```
-Output (no `LEDGERWELL_API_KEY` set; fail-closed NO-RECEIPT):
+Output (example):
 ```json
-{
-  "ok": false,
-  "status": "NO-RECEIPT",
-  "verdict": "NO-RECEIPT",
-  "fail_closed": true,
-  "reason": "LEDGERWELL_API_KEY is not set; live Lean-kernel certification is unavailable in fail-closed mode.",
-  "next_steps": ["Set LEDGERWELL_API_KEY ...", "Or run offline bundle verification with ledgerwell_verify_bundle ..."]
-}
+{ "ok": true, "status": "PASS", "all_pass": true, "checks": [{"metric":"collateralization_ratio","pass":true}] }
 ```
+Security rationale: verifies confidential compliance invariants from salted commitments only; no raw records or PII are read.
 
-### Fail-closed verdicts
+### `ledgerwell_zirconolite_floor` (physical / long-horizon integrity)
+Input:
+```json
+{ "domain": "zirconolite-durability", "A": 1.0, "B": 0.02, "B_ci_upper": 0.04, "threshold": 0.1, "w_current": 200, "anti_tbc_separates": true }
+```
+Output (example):
+```json
+{ "ok": true, "status": "OK", "verdict": "RESOLVED", "floor_pass": true, "w_star": 125.0 }
+```
+Security rationale: fail-closed floor math for durability/certificate-decay/observability claims; blocks "looks stable" claims when irreducible floor or separation fails.
 
-| Verdict / status | Meaning | Agent action |
-|---|---|---|
-| `VALID` | Bundle seals/signatures/cross-refs verified offline | Safe to cite verified receipts |
-| `INVALID` | A seal/signature/schema/cross-ref check failed | Stop; do not trust bundle |
-| `SEALED` | Pre-run commitment written (`.seal.json`) | Proceed to execution; keep seal |
-| `NO-RECEIPT` | No certification issued (missing key/evidence/prediction) | Stop; do not fabricate a certificate |
-| `P4-REFUSED` / `CALIBRATE` | Residual structure / model-class invalid | Refuse certification; recalibrate |
-| `CERTIFIED-NO` | Explicit boundary refusal (not a pass) | Treat as refusal; inspect separation |
-| `FLOOR-AT-ZERO` / `CI-NEGATIVE` / `THRESHOLD-REQUIRED` | No supported/usable floor | Refuse; measure/re-specify |
+### `ledgerwell_optimizer_plan` (optimizer / advanced prediction)
+Input:
+```json
+{ "objective": "security-hardening", "mode_ids": ["certify_provenance", "certify_selection"], "include_benchmarks": true }
+```
+Output (example): ordered stages with `lean_modules`, `benchmark_wiring` (public benchmark ref + device-level profile), `recorded_values`, and anti-tampering checkpoints.
 
-## Agent rules / skill
+## 42-coupling catalog (public metadata only)
 
-- `agent-rules/AGENTS.md` - drop-in rule snippet (seal before execution, verify before citing, fail closed on `NO-RECEIPT`/`CALIBRATE`/`CERTIFIED-NO`).
-- `agent-rules/SKILL.md` - OpenCode/Claude skill definition with tool inputs/outputs and fail-closed semantics.
+`bundled/modes_catalog.json` (v0.3.0) contains 41 modes / 42 coupling rows. Each row includes:
+- `mode_id`, `variant`, `family`, `title`, `theory_anchor`
+- `multiplicative_mechanics` (A/w + B scaling, weakest-leg / no-manufacture composition)
+- `security_defense_mapping` (tamper/boundary/fail-open classes prevented)
+- `recorded_values` (plant summary, rail verdict, `anti_tbc_separates`, key numeric outputs; sign=false)
+- `lean_modules` (exact Lean 4.36 module references)
+- `benchmark_wiring` (public benchmark ref, device-level execution profile, deterministic seed, wall-clock drivers)
+- `required_params`, `optional_params`, `threshold_required`, `json_callable`, `stop_rules`, `channel_switch_route`
 
-## Notes
+No proprietary solver internals, no private keys, no salts, no PII.
 
-- Verification checks seal hashes, Ed25519 signatures, seal-to-receipt cross references, and minimal receipt schema. It does **not** re-run the engine, does **not** check the Lean kernel, and does **not** decide trust-anchor publication status.
-- The bundled verifier is a copy of the public bundle's `verifier/verify_bundle.py` (pure Python, zero dependencies).
+## Privacy & data-handling
 
+- Privacy attestation uses salted SHA-256 commitments and aggregate predicates only.
+- Never include raw PII, identity claims, salts, or private keys in inputs or outputs.
+- Receipts/bundles should contain only public or consented aggregate evidence.
 
-## v0.2.0 tool suite (8 tools)
+## VS Code commands
 
-All tools are exposed over stdio JSON-RPC (MCP). Every tool defines `annotations`, `inputSchema`, and `outputSchema`. All five new tools are read-only, zero-spend, zero disk writes.
+- `LedgerWell: Verify Proof Bundle`
+- `LedgerWell: Create Pre-Run SHA-256 Seal`
+- `LedgerWell: View Fail-Closed Boundary Spec`
 
-| Tool | Purpose |
-|---|---|
-| `ledgerwell_mode_card` | Look up any of the 41 modes / 42 coupling rows in `bundled/modes_catalog.json` (filter by `mode_id`, `family`, `query`). |
-| `ledgerwell_preflight_gate` | Stage-0 zero-spend gate: verify bundle, confirm additive seal, dedupe by seal sha, require claim/threshold on threshold-gated modes, check budget/renewal guard and `max_index_spend`. |
-| `ledgerwell_batch_planner` | Plan a batch offline: dedupe by seal sha, block non-JSON-callable modes, rank by MVI when channel params are given, cap at `max_index_spend`. |
-| `ledgerwell_receipt_inspect` | Parse a receipt and apply the governance read-order; flag terminal non-retry verdicts. |
-| `ledgerwell_cost_ledger` | Audit certificate/CA index spend and terminal verdict efficiency (with optional rail pulse). |
-| `ledgerwell_verify_bundle` | Offline proof-bundle verification (unchanged behavior; description updated for v0.2.0). |
-| `ledgerwell_create_seal` | Additive pre-run seal creation (`output_dir` now defaults to `./seals`). |
-| `ledgerwell_request_certification` | Fail-closed live certification request; `mode` is validated against the catalog (default `certify`); `sign` defaults to false. |
+## License / publisher
 
-Workflow (see `agent-rules/AGENTS.md`): `ledgerwell_mode_card` -> `ledgerwell_create_seal` -> `ledgerwell_preflight_gate` / `ledgerwell_batch_planner` -> `ledgerwell_request_certification` (only when preflight says GO) -> `ledgerwell_verify_bundle` -> `ledgerwell_receipt_inspect` -> `ledgerwell_cost_ledger`. Terminal non-retry rules: never retry `CERTIFIED-NO` (real floor or axis-does-not-convert), `CALIBRATE`, `THRESHOLD-REQUIRED`, `NO-RECEIPT`, `NOT-TESTABLE`, `EDGE`, or `FORM-SPLIT`.
-\n\nPublished by **Ledgerwell Verification Services PLC**.
+MIT. Published by **Ledgerwell Verification Services PLC**.

@@ -1,84 +1,97 @@
 ---
 name: ledgerwell-verifier
-description: Offline verification and fail-closed sealing for LedgerWell proof bundles. Use when an agent must verify seals/receipts, create a pre-run SHA-256 seal, inspect the 42-coupling mode catalog, run a preflight gate, plan batches, interpret receipt read-order, or account index spend.
+description: "Fail-closed verification guardrail for coding and security agents: seal pre-run inputs, preflight before spend, inspect verdicts in read order, and use privacy/zirconolite/optimizer tools without exposing secrets or PII."
 ---
 
-# LedgerWell Verifier Skill
+# LedgerWell Verifier Skill (v0.3.0)
 
-Deterministic, offline verification for LedgerWell proof bundles. No cloud dependency. No silent pass.
+Use this skill when a task produces a risk floor, benchmark claim, security boundary, privacy invariant, or long-horizon integrity claim.
 
-## Tools (MCP: `ledgerwell`)
+## Core guardrail (fail-closed)
 
-### `ledgerwell_verify_bundle`
-Verifies a proof bundle offline.
+1. **Seal before execution** - `ledgerwell_create_seal` (additive; never overwrite).
+2. **Preflight before spend** - `ledgerwell_preflight_gate` or `ledgerwell_batch_planner` (`max_index_spend=0` for planning).
+3. **Unsigned rail check first** - `ledgerwell_request_certification` with `sign=false` unless explicitly approved.
+4. **Read-order inspection** - `ledgerwell_receipt_inspect`: anti-TBC/separation -> P4/validity -> B_ci vs threshold -> verdict -> E233/convert_by_channel -> evidence tier.
+5. **Signed receipt only on approval** - request `sign=true` only after GO + explicit human approval. Missing key/endpoint -> `NO-RECEIPT` (stop, do not fabricate).
+6. **Verify before citing** - `ledgerwell_verify_bundle`; any `INVALID`/FAIL is a hard stop.
 
-- Input: `{ "bundle_path": "/abs/path/to/bundle" }`
-- Checks: SHA-256 seal hashes, Ed25519 receipt signatures, seal-to-receipt cross references, minimal receipt schema.
-- Output (structured): `{ ok, status: "VALID"|"INVALID", summary: {pass, fail, total}, files:[{kind,name,status,ok,message}], output }`
-- Semantics: `INVALID` or any file `ok:false` is a hard stop. Does **not** re-run the engine and does **not** decide trust-anchor publication status.
+Never upgrade `NO-RECEIPT`, `P4-REFUSED`, `CI-NEGATIVE`, `FLOOR-AT-ZERO`, `THRESHOLD-REQUIRED`, or `CALIBRATE` to pass. `CERTIFIED-NO` is an explicit refusal/boundary outcome. Terminal non-retry: `CERTIFIED-NO`, `CALIBRATE`, `THRESHOLD-REQUIRED`, `NO-RECEIPT`, `NOT-TESTABLE`, `EDGE`, `FORM-SPLIT`.
 
-### `ledgerwell_create_seal`
-Creates a pre-run commitment before execution (additive: refuses to overwrite).
+## Tools (11)
 
-- Input: `{ "name": "my-hypothesis", "file_path"?: "...", "hypothesis"?: "...", "data"?: "...", "output_dir"?: "..." }` (needs `name` and `file_path` and/or `hypothesis`; `output_dir` defaults to `./seals`)
-- Output: `{ ok:true, status:"SEALED", seal_path, sha256, seal }` or `{ ok:false, error: "Seal file already exists ..." }` on duplicates.
-- Semantics: hash is SHA-256 over the canonical seal body (minus `sha256`), matching the verifier. Create the seal **before** running the benchmark/analysis.
+| Tool | Purpose | Key inputs |
+|---|---|---|
+| `ledgerwell_verify_bundle` | Offline bundle verification | `bundle_path` |
+| `ledgerwell_create_seal` | Additive pre-run SHA-256 seal | `name`, `file_path`/`hypothesis` |
+| `ledgerwell_request_certification` | Fail-closed live certification | `mode`, `claim`, `bundle_path?`, `sign=false` |
+| `ledgerwell_mode_card` | Inspect 41 modes / 42 couplings | `mode_id?`, `family?`, `query?` |
+| `ledgerwell_preflight_gate` | Stage-0 zero-spend gate | `bundle_path`, `mode`, `seal_name`, `claim`, `threshold?` |
+| `ledgerwell_batch_planner` | Dedupe/cap multi-run plan | `bundle_path`, `candidates`, `max_index_spend` |
+| `ledgerwell_receipt_inspect` | Verdict read-order + next route | `receipt_path` |
+| `ledgerwell_cost_ledger` | Local quota/spend/yield accounting | `bundle_path`, `pulse_path?` |
+| `ledgerwell_privacy_attest` | Salted commitment invariant checks (zero PII) | `commitment_sha256`, `predicates`, `receipt_path?` |
+| `ledgerwell_zirconolite_floor` | Physical/long-horizon floor evaluation | `domain`, `A`,`B`,`B_ci_upper`,`threshold` |
+| `ledgerwell_optimizer_plan` | Optimizer/prediction workflow routing | `objective`, `mode_ids?`, `include_benchmarks` |
 
-### `ledgerwell_request_certification`
-Requests live Lean-kernel certification (fail closed).
+## Security hardening recipe
 
-- Input: `{ "mode"?: "certify", "claim"?: "...", "bundle_path"?: "...", "sign"?: false }`
-- Output when no `LEDGERWELL_API_KEY`: `{ ok:false, status:"NO-RECEIPT", verdict:"NO-RECEIPT", fail_closed:true, reason, next_steps }`
-- Semantics: **never** fabricate a certificate. A `NO-RECEIPT` means no certification was issued. `mode` must be a catalog mode id (default `certify`).
+- Pick mode via `ledgerwell_mode_card` (review `security_defense_mapping`, `stop_rules`, `lean_modules`).
+- Seal inputs (`ledgerwell_create_seal`).
+- Preflight (`ledgerwell_preflight_gate`, `max_index_spend=0` for planning). Stop on invalid bundle/missing seal/threshold gap/budget guard.
+- Use `ledgerwell_privacy_attest` for confidential aggregates (salted SHA-256 only; no PII/raw records).
+- Only after GO + explicit approval: `ledgerwell_request_certification` (`sign=true` only when approved).
+- Inspect receipt (`ledgerwell_receipt_inspect`) and account (`ledgerwell_cost_ledger`).
 
-### `ledgerwell_mode_card`
-Inspects one of the 41 modes / 42 coupling rows from `bundled/modes_catalog.json`.
+## Privacy attestation recipe (zero PII)
 
-- Input: `{ "mode_id": "certify_tail" }` or `{ "family": "grounded", "query": "implied volatility" }`
-- Output: `{ ok, status:"OK", count, modes: [ { mode_id, variant, family, title, theory_anchor, required_params, optional_params, threshold_required, json_callable, stop_rules, channel_switch_route, cost_profile, lean_modules, example_call, plant_verdict } ] }`
-- Semantics: public mode metadata only; `json_callable:false` for `certify_role_taxonomy`.
+```json
+{
+  "name": "ledgerwell_privacy_attest",
+  "arguments": {
+    "commitment_sha256": "<64-hex-sha256>",
+    "predicates": [
+      {"metric": "collateralization_ratio", "op": ">=", "bound": 1.2, "observed_or_committed": 1.35}
+    ]
+  }
+}
+```
+Returns deterministic PASS/REFUSE per invariant. No raw records or identity data are read.
 
-### `ledgerwell_preflight_gate`
-Stage-0 gate (zero spend, read-only).
+## Zirconolite / long-horizon integrity floor recipe
 
-- Input: `{ "bundle_path", "mode", "seal_name", "claim", "threshold"?, "kwargs"?, "max_index_spend"?: 1, "pulse_path"? }`
-- Output: `{ ok, status:"GO"|"WAIT"|"OFFLINE-ONLY", decision, estimated_index_spend, seal_sha256, reuse_receipt, checks, reasons, bundle_verification, budget }`
-- Semantics: verifies bundle, confirms additive seal, dedupes by seal sha against signed receipts (reuse => 0 spend), requires claim and threshold on threshold-gated modes, and checks budget/renewal guard.
+```json
+{
+  "name": "ledgerwell_zirconolite_floor",
+  "arguments": {
+    "domain": "zirconolite-durability",
+    "A": 1.0,
+    "B": 0.02,
+    "B_ci_upper": 0.04,
+    "threshold": 0.1,
+    "w_current": 200,
+    "anti_tbc_separates": true
+  }
+}
+```
+Fail-closed: `CERTIFIED-NO`/`SPEND`/`THRESHOLD-REQUIRED` means do not certify.
 
-### `ledgerwell_batch_planner`
-Plans a batch offline: dedupe by seal sha, block non-JSON-callable modes, rank by MVI when channel params are given, cap at `max_index_spend`.
+## Optimizer / benchmark coupling recipe
 
-- Input: `{ "bundle_path", "candidates": [{ "mode", "seal_name"?, "threshold"?, "w"?, "A"?, "cost"? }], "max_index_spend"?: 5, "pulse_path"? }`
-- Output: `{ ok, status:"OK", planned, deferred, reuse_count, estimated_index_spend }`
+```json
+{
+  "name": "ledgerwell_optimizer_plan",
+  "arguments": {
+    "objective": "security-hardening",
+    "mode_ids": ["certify_provenance", "certify_selection"],
+    "include_benchmarks": true
+  }
+}
+```
+Use the returned Lean modules, benchmark wiring, device-level cost profiles, and anti-tampering checkpoints; then feed candidates to `ledgerwell_batch_planner`.
 
-### `ledgerwell_receipt_inspect`
-Parses a receipt and applies the governance read-order.
+## Safety
 
-- Input: `{ "receipt_path": "path/to/receipt.json" }`
-- Output: `{ ok, status:"OK", receipt_name, verdicts, routes, terminal_non_retry, evidence_tier, next_actions }`
-
-### `ledgerwell_cost_ledger`
-Audits index spend and terminal verdict efficiency.
-
-- Input: `{ "bundle_path", "pulse_path"?, "renewal_guard"?: 10 }`
-- Output: `{ ok, status:"OK", cert_left, ca_left, renewal_guard, cert_index_delta, ca_index_delta, receipts: {on_disk_total, terminal_verdicts}, disk_headroom_gb, notes }`
-
-## Fail-closed verdicts
-
-Treat these as refusal / non-certification (do not upgrade):
-- `NO-RECEIPT` - missing prediction/certification evidence; nothing consumable issued.
-- `P4-REFUSED` / `CALIBRATE` - residual structure detected; model class not valid.
-- `FLOOR-AT-ZERO` / `CI-NEGATIVE` - no supported non-negative floor.
-- `THRESHOLD-REQUIRED` - degenerate/unusable fit; route to calibration.
-- `CERTIFIED-NO` - explicit no (may be a real floor above tau, or an unseparated conversion); not a pass.
-
-## Required agent behavior
-
-1. Seal hypothesis before execution.
-2. Verify bundle before citing receipts.
-3. Stop on `INVALID`/`FAIL`/`NO-RECEIPT`.
-4. State uncertainty; do not present precision as validity.
-
-## Terminal non-retry rules
-
-Never retry: `CERTIFIED-NO` (real floor or axis-does-not-convert), `CALIBRATE` (including P4 downgrade), `THRESHOLD-REQUIRED`, `NO-RECEIPT`, `NOT-TESTABLE`, `EDGE`, `FORM-SPLIT`. Retry only transient transport/readiness.
+- No private keys, no salts, no PII, no proprietary solver internals.
+- No local path/secret leakage in outputs.
+- Treat unsigned checks as previews; signed receipts only with explicit approval.

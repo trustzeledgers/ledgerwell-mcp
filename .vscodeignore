@@ -12,4 +12,5 @@ _mk*.py
 *.env
 *private*
 *salts*
-
+__pycache__/
+*.pyc

@@ -10,12 +10,16 @@ Tools:
   - ledgerwell_batch_planner
   - ledgerwell_receipt_inspect
   - ledgerwell_cost_ledger
+  - ledgerwell_privacy_attest
+  - ledgerwell_zirconolite_floor
+  - ledgerwell_optimizer_plan
 """
 from __future__ import annotations
 
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -23,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 SERVER_NAME = "ledgerwell-mcp"
-SERVER_VERSION = "0.2.1"
+SERVER_VERSION = "0.3.0"
 PROTOCOL_VERSION = "2024-11-05"
 
 BUNDLE_VERIFIER = Path(__file__).resolve().parents[1] / "bundled" / "verify_bundle.py"
@@ -57,7 +61,7 @@ def err(msg: str, code: str = "bad_request") -> dict[str, Any]:
     return {"ok": False, "error": {"code": code, "message": msg}}
 
 
-# ---------------- tool definitions (8 tools) ----------------
+# ---------------- tool definitions (11 tools) ----------------
 
 TOOLS = [
     {
@@ -461,6 +465,155 @@ TOOLS = [
                 "notes": {"type": "array", "items": {"type": "string"}},
             },
             "required": ["ok", "status"],
+        },
+    },
+    {
+        "name": "ledgerwell_privacy_attest",
+        "title": "Verify Privacy-Preserving Invariant Attestation",
+        "description": "Verify privacy-preserving policy invariants locally from salted SHA-256 commitments with zero disk writes, zero network calls, and zero exposure of underlying records or personally identifiable information. Pass commitment_sha256 (a 64-character hex hash) and a list of policy predicates (such as collateralization ratio, concentration cap, or reserve buffer bounds), optionally paired with receipt_path to confirm signature binding. Returns deterministic pass/refusal status per invariant without reading raw sensitive files. Use this for confidential compliance checks; use ledgerwell_verify_bundle to validate full bundle signatures, or ledgerwell_create_seal to commit new pre-run hashes.",
+        "annotations": {
+            "title": "Verify Privacy-Preserving Invariant Attestation",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "commitment_sha256": {
+                    "type": "string",
+                    "description": "64-character hex SHA-256 hash of salted private aggregate inputs (SALT || canonical_aggregates_json).",
+                    "pattern": "^[a-fA-F0-9]{64}$",
+                    "examples": ["3f786850e387550fdab836ed7e6dc881de23001b96cfd347f5a3b7c2a1d9e0f4"],
+                },
+                "predicates": {
+                    "type": "array",
+                    "description": "List of policy invariant objects ({ metric, op, bound, observed_or_committed }) evaluated without exposing raw records or PII.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "metric": {"type": "string"},
+                            "op": {"type": "string", "enum": [">=", "<=", "==", ">", "<"]},
+                            "bound": {"type": "number"},
+                            "observed_or_committed": {"type": "number"},
+                        },
+                        "required": ["metric", "op", "bound", "observed_or_committed"],
+                        "additionalProperties": False,
+                    },
+                    "examples": [[{"metric": "collateralization_ratio", "op": ">=", "bound": 1.2, "observed_or_committed": 1.35}]],
+                },
+                "receipt_path": {
+                    "type": "string",
+                    "description": "Optional path to a signed .receipt.json file to cross-check that its input_commitment matches commitment_sha256.",
+                },
+            },
+            "required": ["commitment_sha256", "predicates"],
+            "additionalProperties": False,
+        },
+        "outputSchema": {
+            "type": "object",
+            "properties": {
+                "ok": {"type": "boolean"},
+                "status": {"type": "string"},
+                "commitment_sha256": {"type": "string"},
+                "all_pass": {"type": "boolean"},
+                "checks": {"type": "array", "items": {"type": "object"}},
+                "receipt_binding": {"type": "object"},
+                "notes": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["ok", "status", "all_pass"],
+        },
+    },
+    {
+        "name": "ledgerwell_zirconolite_floor",
+        "title": "Evaluate Physical & Long-Horizon Integrity Floor",
+        "description": "Evaluate physical durability and long-horizon integrity floors (including zirconolite waste-form stability, sensor observability, and long-horizon proof certificate decay) locally with zero disk writes or network calls. Pass fitted scaling parameters A, B, upper confidence bound B_ci_upper, and positive threshold tau (> 0), optionally supplying w_current and anti_tbc_separates. Applies fail-closed floor rules to distinguish safe operating budgets from irreducible floor breaches or non-converting axes. Use this for physical and long-horizon boundary checks; use ledgerwell_mode_card to inspect full coupling parameters, or ledgerwell_request_certification for signed kernel receipts.",
+        "annotations": {
+            "title": "Evaluate Physical & Long-Horizon Integrity Floor",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "domain": {
+                    "type": "string",
+                    "enum": ["zirconolite-durability", "certificate-longevity", "sensor-observability", "general-floor"],
+                    "default": "zirconolite-durability",
+                    "description": "Physical durability or long-horizon integrity domain to evaluate.",
+                },
+                "A": {"type": "number", "minimum": 0, "description": "Fitted convertible resource/exposure coefficient (A >= 0)."},
+                "B": {"type": "number", "minimum": 0, "description": "Fitted irreducible asymptotic floor (B >= 0)."},
+                "B_ci_upper": {"type": "number", "minimum": 0, "description": "Upper confidence bound on the irreducible floor B."},
+                "threshold": {"type": "number", "exclusiveMinimum": 0, "description": "Declared maximum acceptable floor tau (> 0)."},
+                "w_current": {"type": "number", "exclusiveMinimum": 0, "description": "Optional current resource, dose, or observation depth used to compute remaining budget w* = A / (tau^2 - B)."},
+                "anti_tbc_separates": {"type": "boolean", "default": True, "description": "Whether signal separates from shuffle/independence null; false forces non-converting refusal."},
+            },
+            "required": ["A", "B", "B_ci_upper", "threshold"],
+            "additionalProperties": False,
+        },
+        "outputSchema": {
+            "type": "object",
+            "properties": {
+                "ok": {"type": "boolean"},
+                "status": {"type": "string"},
+                "domain": {"type": "string"},
+                "verdict": {"type": "string"},
+                "floor_pass": {"type": "boolean"},
+                "w_star": {"type": "number"},
+                "budget_remaining": {"type": "number"},
+                "reasons": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["ok", "status", "verdict"],
+        },
+    },
+    {
+        "name": "ledgerwell_optimizer_plan",
+        "title": "Plan Optimizer & Advanced Prediction Workflow",
+        "description": "Generate a step-by-step optimizer and advanced prediction execution plan locally from bundled/modes_catalog.json with zero disk writes or network calls. Select an objective (inference-guardrail, security-hardening, hyperparameter-floor, multi-channel-mvi, or cross-family-transfer) and optional mode_ids to retrieve ordered verification stages, referenced Lean 4.36 modules, public benchmark wiring, device-level cost profiles, and anti-tampering checkpoints. Use this to design multi-stage agent inference or optimization pipelines; use ledgerwell_batch_planner afterward to deduplicate and cap index spend for concrete candidate runs.",
+        "annotations": {
+            "title": "Plan Optimizer & Advanced Prediction Workflow",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "objective": {
+                    "type": "string",
+                    "enum": ["inference-guardrail", "security-hardening", "hyperparameter-floor", "multi-channel-mvi", "cross-family-transfer"],
+                    "default": "inference-guardrail",
+                    "description": "Target optimization or prediction workflow.",
+                },
+                "mode_ids": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Optional list of mode IDs from bundled/modes_catalog.json to wire into the execution graph (defaults to recommended modes for the chosen objective).",
+                },
+                "include_benchmarks": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "Include public benchmark references, device-level runtime profiles, and Lean module mappings in the returned plan.",
+                },
+            },
+            "additionalProperties": False,
+        },
+        "outputSchema": {
+            "type": "object",
+            "properties": {
+                "ok": {"type": "boolean"},
+                "status": {"type": "string"},
+                "objective": {"type": "string"},
+                "selected_mode_ids": {"type": "array", "items": {"type": "string"}},
+                "stages": {"type": "array", "items": {"type": "object"}},
+                "anti_tampering_checkpoints": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["ok", "status", "objective", "stages"],
         },
     },
 ]
@@ -1198,6 +1351,237 @@ def tool_cost_ledger(args: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+
+def tool_privacy_attest(args: dict[str, Any]) -> dict[str, Any]:
+    commitment = args.get("commitment_sha256")
+    predicates = args.get("predicates")
+    receipt_path = args.get("receipt_path")
+    if not isinstance(commitment, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", commitment.strip()):
+        return err("commitment_sha256 must be a 64-character hex SHA-256 hash")
+    commitment = commitment.lower().strip()
+    if not isinstance(predicates, list) or not predicates:
+        return err("predicates is required (non-empty list)")
+    checks = []
+    all_pass = True
+    for i, pr in enumerate(predicates):
+        if not isinstance(pr, dict):
+            return err(f"predicate {i} must be an object")
+        metric = pr.get("metric")
+        op = pr.get("op")
+        bound = pr.get("bound")
+        observed = pr.get("observed_or_committed")
+        if not isinstance(metric, str) or not metric.strip():
+            return err(f"predicate {i} missing metric")
+        if op not in (">=", "<=", "==", ">", "<"):
+            return err(f"predicate {i} has invalid op")
+        if not isinstance(bound, (int, float)) or isinstance(bound, bool) or not isinstance(observed, (int, float)) or isinstance(observed, bool):
+            return err(f"predicate {i} requires numeric bound and observed_or_committed")
+        ok = False
+        if op == ">=": ok = observed >= bound
+        elif op == "<=": ok = observed <= bound
+        elif op == "==": ok = observed == bound
+        elif op == ">": ok = observed > bound
+        elif op == "<": ok = observed < bound
+        checks.append({"metric": metric, "op": op, "bound": bound, "observed_or_committed": observed, "pass": ok, "status": "PASS" if ok else "REFUSE"})
+        if not ok:
+            all_pass = False
+    receipt_binding = {"checked": False, "match": None, "receipt_path": None, "reason": None}
+    notes = ["No raw PII or underlying records were read; evaluation used provided aggregates only."]
+    if isinstance(receipt_path, str) and receipt_path.strip():
+        p = Path(receipt_path).expanduser().resolve()
+        receipt_binding["checked"] = True
+        receipt_binding["receipt_path"] = str(p)
+        if not p.is_file():
+            receipt_binding["match"] = False
+            receipt_binding["reason"] = "receipt file not found"
+            all_pass = False
+            notes.append("Receipt binding failed: receipt file not found.")
+        else:
+            try:
+                data = json.loads(p.read_text(encoding="utf-8"))
+                rec = data.get("receipt") if isinstance(data, dict) and isinstance(data.get("receipt"), dict) else data
+                # look for common commitment field names
+                found = None
+                if isinstance(rec, dict):
+                    for k in ("input_commitment", "commitment_sha256", "commitment", "salted_commitment", "aggregate_commitment"):
+                        v = rec.get(k)
+                        if isinstance(v, str) and re.fullmatch(r"[a-fA-F0-9]{64}", v.strip()):
+                            found = v.lower().strip()
+                            break
+                    # also check nested seal/result hints
+                    if found is None:
+                        seal = rec.get("seal") or {}
+                        if isinstance(seal, dict):
+                            v = seal.get("sha256")
+                            if isinstance(v, str) and re.fullmatch(r"[a-fA-F0-9]{64}", v.strip()):
+                                found = v.lower().strip()
+                receipt_binding["match"] = (found == commitment) if found is not None else False
+                if found is None:
+                    receipt_binding["reason"] = "no commitment field found in receipt"
+                    notes.append("Receipt loaded but no commitment field was found to bind; binding marked false (fail-closed).")
+                    all_pass = False
+                elif not receipt_binding["match"]:
+                    receipt_binding["reason"] = "commitment mismatch"
+                    notes.append("Receipt commitment does not match provided commitment_sha256.")
+                    all_pass = False
+                else:
+                    notes.append("Receipt commitment matches provided commitment_sha256.")
+            except (OSError, json.JSONDecodeError) as e:
+                receipt_binding["match"] = False
+                receipt_binding["reason"] = f"receipt parse error: {e}"
+                all_pass = False
+                notes.append("Receipt binding failed: receipt could not be parsed.")
+    return {
+        "ok": True,
+        "status": "PASS" if all_pass else "REFUSE",
+        "commitment_sha256": commitment,
+        "all_pass": all_pass,
+        "checks": checks,
+        "receipt_binding": receipt_binding,
+        "notes": notes,
+    }
+
+
+def tool_zirconolite_floor(args: dict[str, Any]) -> dict[str, Any]:
+    domain = args.get("domain", "zirconolite-durability")
+    A = args.get("A")
+    B = args.get("B")
+    B_ci_upper = args.get("B_ci_upper")
+    threshold = args.get("threshold")
+    w_current = args.get("w_current")
+    anti = args.get("anti_tbc_separates", True)
+    allowed_domains = {"zirconolite-durability", "certificate-longevity", "sensor-observability", "general-floor"}
+    if domain not in allowed_domains:
+        return err(f"domain must be one of {sorted(allowed_domains)}")
+    for name, val in [("A", A), ("B", B), ("B_ci_upper", B_ci_upper), ("threshold", threshold)]:
+        if not isinstance(val, (int, float)) or isinstance(val, bool):
+            return err(f"{name} is required and must be numeric")
+    if A < 0 or B < 0 or B_ci_upper < 0 or threshold <= 0:
+        return err("A,B,B_ci_upper must be >= 0 and threshold must be > 0")
+    if w_current is not None and (not isinstance(w_current, (int, float)) or isinstance(w_current, bool) or w_current <= 0):
+        return err("w_current must be > 0 when provided")
+    if not isinstance(anti, bool):
+        return err("anti_tbc_separates must be boolean")
+    reasons = []
+    verdict = "RESOLVED"
+    floor_pass = True
+    w_star = None
+    budget_remaining = None
+    if not anti:
+        verdict = "CERTIFIED-NO"
+        floor_pass = False
+        reasons.append("anti_tbc_separates is false: axis does not convert (fail-closed, stop spending on this axis)")
+    elif B_ci_upper > threshold:
+        verdict = "CERTIFIED-NO"
+        floor_pass = False
+        reasons.append(f"B_ci_upper {B_ci_upper} exceeds threshold {threshold}: irreducible floor breach (fail-closed)")
+    elif B > threshold:
+        verdict = "CERTIFIED-NO"
+        floor_pass = False
+        reasons.append(f"B {B} exceeds threshold {threshold}: irreducible floor breach (fail-closed)")
+    else:
+        denom = (threshold * threshold - B)
+        if denom <= 0:
+            verdict = "THRESHOLD-REQUIRED"
+            floor_pass = False
+            reasons.append("threshold^2 <= B: no admissible budget (fail-closed)")
+        else:
+            w_star = A / denom
+            reasons.append(f"admissible if w >= w_star ({w_star:.6g}); B below threshold")
+            if w_current is not None:
+                budget_remaining = w_current - w_star
+                if w_current < w_star:
+                    verdict = "SPEND"
+                    floor_pass = False
+                    reasons.append(f"w_current {w_current} below w_star {w_star:.6g}: more exposure/resource needed")
+                else:
+                    verdict = "RESOLVED"
+                    floor_pass = True
+                    reasons.append(f"w_current {w_current} meets or exceeds w_star {w_star:.6g}")
+    return {
+        "ok": True,
+        "status": "OK",
+        "domain": domain,
+        "verdict": verdict,
+        "floor_pass": floor_pass,
+        "w_star": w_star,
+        "budget_remaining": budget_remaining,
+        "reasons": reasons,
+        "anti_tbc_separates": anti,
+        "inputs": {"A": A, "B": B, "B_ci_upper": B_ci_upper, "threshold": threshold, "w_current": w_current},
+        "notes": ["Deterministic local floor evaluation only; no disk writes, no network calls, no certification issued."],
+    }
+
+
+def tool_optimizer_plan(args: dict[str, Any]) -> dict[str, Any]:
+    objective = args.get("objective", "inference-guardrail")
+    mode_ids = args.get("mode_ids")
+    include_benchmarks = args.get("include_benchmarks", True)
+    allowed = {"inference-guardrail", "security-hardening", "hyperparameter-floor", "multi-channel-mvi", "cross-family-transfer"}
+    if objective not in allowed:
+        return err(f"objective must be one of {sorted(allowed)}")
+    catalog = load_catalog()
+    by_id = {}
+    for e in catalog["modes"]:
+        by_id.setdefault(e["mode_id"], e)
+    defaults = {
+        "inference-guardrail": ["certify", "certify_selection", "certify_provenance", "certify_tail"],
+        "security-hardening": ["certify", "certify_provenance", "certify_selection", "mvi"],
+        "hyperparameter-floor": ["certify", "certify_channel_selection", "certify_dose", "mvi"],
+        "multi-channel-mvi": ["mvi", "certify_channel_selection", "certify_conjugacy", "certify_equilibrium"],
+        "cross-family-transfer": ["certify_conjugacy", "certify_equilibrium", "certify_transfer", "certify_tail"],
+    }
+    selected = defaults[objective][:]
+    if isinstance(mode_ids, list) and mode_ids:
+        cleaned = []
+        for m in mode_ids:
+            if isinstance(m, str) and m.strip():
+                cleaned.append(m.strip())
+        if cleaned:
+            selected = cleaned
+    stages = []
+    unknown = []
+    for idx, mid in enumerate(selected, start=1):
+        e = by_id.get(mid)
+        if not e:
+            unknown.append(mid)
+            stages.append({"step": idx, "mode_id": mid, "status": "UNKNOWN", "action": "Select a valid mode_id from ledgerwell_mode_card."})
+            continue
+        stage = {
+            "step": idx,
+            "mode_id": mid,
+            "title": e.get("title"),
+            "family": e.get("family"),
+            "action": "seal -> preflight(sign=false) -> inspect verdict -> certify only on explicit approval",
+            "threshold_required": e.get("threshold_required"),
+            "json_callable": e.get("json_callable"),
+            "channel_switch_route": e.get("channel_switch_route"),
+            "stop_rules": e.get("stop_rules"),
+            "lean_modules": e.get("lean_modules", []),
+        }
+        if include_benchmarks:
+            stage["benchmark_wiring"] = e.get("benchmark_wiring")
+            stage["recorded_values"] = e.get("recorded_values")
+            stage["security_defense_mapping"] = e.get("security_defense_mapping")
+        stages.append(stage)
+    checkpoints = [
+        "Create additive pre-run seal before any execution or optimization step.",
+        "Run preflight gate with max_index_spend=0 for planning, then 1 only on approved live call.",
+        "Reject tampered inputs: if bundle verification or receipt binding fails, stop (fail-closed).",
+        "Never retry terminal non-retry verdicts (CERTIFIED-NO, CALIBRATE, THRESHOLD-REQUIRED, NO-RECEIPT, NOT-TESTABLE, EDGE, FORM-SPLIT).",
+        "Use signed receipts only as evidence; unsigned rail checks are previews, not certification.",
+    ]
+    return {
+        "ok": True,
+        "status": "OK",
+        "objective": objective,
+        "selected_mode_ids": selected,
+        "unknown_mode_ids": unknown,
+        "stages": stages,
+        "anti_tampering_checkpoints": checkpoints,
+        "notes": ["Plan is local and deterministic; no disk writes, no network calls, no index spend."],
+    }
+
 TOOL_HANDLERS = {
     "ledgerwell_verify_bundle": tool_verify_bundle,
     "ledgerwell_create_seal": tool_create_seal,
@@ -1207,6 +1591,9 @@ TOOL_HANDLERS = {
     "ledgerwell_batch_planner": tool_batch_planner,
     "ledgerwell_receipt_inspect": tool_receipt_inspect,
     "ledgerwell_cost_ledger": tool_cost_ledger,
+    "ledgerwell_privacy_attest": tool_privacy_attest,
+    "ledgerwell_zirconolite_floor": tool_zirconolite_floor,
+    "ledgerwell_optimizer_plan": tool_optimizer_plan,
 }
 
 

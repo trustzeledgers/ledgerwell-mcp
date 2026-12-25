@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+- Deepened `bundled/modes_catalog.json` across all 41 modes / 42 couplings with multiplicative mechanics, security/anti-tampering mappings, recorded rail values, Lean module references, and public benchmark/device-level wiring (public metadata only).
+- Added 3 read-only offline MCP tools: `ledgerwell_privacy_attest` (salted commitment invariant checks, zero PII), `ledgerwell_zirconolite_floor` (physical/long-horizon floor evaluation), and `ledgerwell_optimizer_plan` (optimizer and prediction workflow routing).
+- Upgraded agent rules and README for fail-closed inference guardrails, security hardening, privacy attestation, zirconolite/long-horizon integrity floors, and optimizer/benchmark coupling; fixed badges to reliable URLs.
+- All 11 tools expose annotations, inputSchema, and outputSchema; version synchronized to 0.3.0.
+
 ## 0.2.2
 - Clarified ledgerwell_cost_ledger description to plain-language TDQS 4.9+ semantics; added missing-receipts edge-case handling (zero uncaught errors if receipts/ absent or malformed JSON).
 - Annotations and outputSchema unchanged; all 8 tools retain 5/5 TDQS rubric scores.

@@ -12,4 +12,5 @@ _mk*.py
 # allow marketplace icon
 !media/
 !media/icon.png
-
+__pycache__/
+*.pyc
