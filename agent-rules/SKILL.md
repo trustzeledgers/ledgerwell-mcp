@@ -1,9 +1,9 @@
 ---
 name: ledgerwell-verifier
-description: "Fail-closed verification guardrail for coding and security agents: seal pre-run inputs, preflight before spend, inspect verdicts in read order, and use privacy/zirconolite/optimizer tools without exposing secrets or PII."
+description: "Fail-closed verification guardrail for coding and security agents: seal pre-run inputs, preflight before spend, inspect verdicts in read order, and use privacy/zirconolite/optimizer/carbon-registry audit tools without exposing secrets or PII."
 ---
 
-# LedgerWell Verifier Skill (v0.3.0)
+# LedgerWell Verifier Skill (v0.3.1)
 
 Use this skill when a task produces a risk floor, benchmark claim, security boundary, privacy invariant, or long-horizon integrity claim.
 
@@ -18,7 +18,7 @@ Use this skill when a task produces a risk floor, benchmark claim, security boun
 
 Never upgrade `NO-RECEIPT`, `P4-REFUSED`, `CI-NEGATIVE`, `FLOOR-AT-ZERO`, `THRESHOLD-REQUIRED`, or `CALIBRATE` to pass. `CERTIFIED-NO` is an explicit refusal/boundary outcome. Terminal non-retry: `CERTIFIED-NO`, `CALIBRATE`, `THRESHOLD-REQUIRED`, `NO-RECEIPT`, `NOT-TESTABLE`, `EDGE`, `FORM-SPLIT`.
 
-## Tools (11)
+## Tools (12)
 
 | Tool | Purpose | Key inputs |
 |---|---|---|
@@ -33,6 +33,7 @@ Never upgrade `NO-RECEIPT`, `P4-REFUSED`, `CI-NEGATIVE`, `FLOOR-AT-ZERO`, `THRES
 | `ledgerwell_privacy_attest` | Salted commitment invariant checks (zero PII) | `commitment_sha256`, `predicates`, `receipt_path?` |
 | `ledgerwell_zirconolite_floor` | Physical/long-horizon floor evaluation | `domain`, `A`,`B`,`B_ci_upper`,`threshold` |
 | `ledgerwell_optimizer_plan` | Optimizer/prediction workflow routing | `objective`, `mode_ids?`, `include_benchmarks` |
+| `ledgerwell_carbon_audit` | Carbon registry, double-count & back-and-forward certification | `audit_direction`, `registry_name`, `project_id`, `serial_records`, `baseline_fit?`, `commitment_sha256?` |
 
 ## Security hardening recipe
 
@@ -89,6 +90,31 @@ Fail-closed: `CERTIFIED-NO`/`SPEND`/`THRESHOLD-REQUIRED` means do not certify.
 }
 ```
 Use the returned Lean modules, benchmark wiring, device-level cost profiles, and anti-tampering checkpoints; then feed candidates to `ledgerwell_batch_planner`.
+
+## Carbon Credit & Registry Audit Rules (fail-closed)
+
+- Never certify unverified serials: run `ledgerwell_carbon_audit` with `audit_direction` (`backward`, `forward`, `back-and-forward`), `registry_name`, `project_id`, and `serial_records`.
+- Fail closed with `DOUBLE-COUNT-REFUSED` or `CERTIFIED-NO` on duplicate serials, double retirement, issued/bridged lock conflicts, unverified bridges, overlapping parcel/vintage boundaries, or failed baseline separation (`anti_tbc_separates=false` or `p4_valid=false`).
+- Forward certification requires `threshold > 0` and `B_ci_upper <= threshold`; missing forward evidence returns `NO-RECEIPT`.
+- `E233-PREDICTED-OK` is a predicted boundary transfer (`predicted_B` within 25% relative gap of `B`), not a signed certificate.
+- Zero PII: private project/MRV tapes are referenced only by salted SHA-256 `commitment_sha256`; no keys, salts, or landowner/developer identities.
+
+```json
+{
+  "name": "ledgerwell_carbon_audit",
+  "arguments": {
+    "audit_direction": "back-and-forward",
+    "registry_name": "Verra-VCS",
+    "project_id": "VCS-1234",
+    "serial_records": [
+      {"serial_id": "VCS-1234-2021-0001", "vintage_year": 2021, "quantity_tco2e": 1200, "status": "issued"},
+      {"serial_id": "VCS-1234-2021-0002", "vintage_year": 2021, "quantity_tco2e": 800, "status": "retired"}
+    ],
+    "baseline_fit": {"A": 40.0, "B": 0.06, "B_ci_upper": 0.08, "threshold": 0.12, "predicted_B": 0.065, "anti_tbc_separates": true, "p4_valid": true}
+  }
+}
+```
+Lean modules: `EngineRules`, `FloorValidity`, `Receipt`, `Spatial`, `Conservation`, `ConservationCheck`.
 
 ## Safety
 

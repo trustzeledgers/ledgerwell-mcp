@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+- Added `ledgerwell_carbon_audit` (Tool #12): strict read-only offline carbon credit registry, double-count, additionality/permanence floor, and back-and-forward certification with full annotations, inputSchema, outputSchema, and 5.0-grade description.
+- Strict fail-closed refusal (`DOUBLE-COUNT-REFUSED` / `CERTIFIED-NO` / `NO-RECEIPT`) for duplicate serials, double retirement, issued/bridged lock conflicts, unverified bridges, overlapping parcel/vintage boundaries, and non-separating baselines; `E233-PREDICTED-OK` for within-25% predicted boundary transfer; zero-PII salted SHA-256 MRV commitment binding.
+- Added `carbon_registry_coupling` metadata tag and `mcp_tools` list (12 tools) to `bundled/modes_catalog.json`; updated agent rules and README with Carbon Credit & Registry Audit rules, JSON example, and Lean 4.36 provenance modules.
+- Synchronized all release artifacts to 0.3.1.
+
 ## 0.3.0
 - Deepened `bundled/modes_catalog.json` across all 41 modes / 42 couplings with multiplicative mechanics, security/anti-tampering mappings, recorded rail values, Lean module references, and public benchmark/device-level wiring (public metadata only).
 - Added 3 read-only offline MCP tools: `ledgerwell_privacy_attest` (salted commitment invariant checks, zero PII), `ledgerwell_zirconolite_floor` (physical/long-horizon floor evaluation), and `ledgerwell_optimizer_plan` (optimizer and prediction workflow routing).

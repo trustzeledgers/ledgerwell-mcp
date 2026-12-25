@@ -25,7 +25,7 @@ Use the rail as an inference guardrail against hallucinated certainty, data tamp
 
 Terminal non-retry: `CERTIFIED-NO` (real floor or axis-does-not-convert), `CALIBRATE`, `THRESHOLD-REQUIRED`, `NO-RECEIPT`, `NOT-TESTABLE`, `EDGE`, `FORM-SPLIT`.
 
-## MCP server (11 tools)
+## MCP server (12 tools)
 
 Zero-dependency stdio MCP server (`mcp/ledgerwell_mcp.py`, Python 3.10+ stdlib only). No network access, no telemetry.
 
@@ -57,7 +57,7 @@ Zero-dependency stdio MCP server (`mcp/ledgerwell_mcp.py`, Python 3.10+ stdlib o
 
 On Windows, use `python` instead of `python3` if needed.
 
-## Tools (all 11) with examples
+## Tools (all 12) with examples
 
 | Tool | Purpose | Safety |
 |---|---|---|
@@ -72,6 +72,7 @@ On Windows, use `python` instead of `python3` if needed.
 | `ledgerwell_privacy_attest` | Salted commitment invariant checks (zero PII) | read-only, local |
 | `ledgerwell_zirconolite_floor` | Physical/long-horizon floor evaluation | read-only, local |
 | `ledgerwell_optimizer_plan` | Optimizer/advanced prediction workflow routing | read-only, local |
+| `ledgerwell_carbon_audit` | Carbon credit registry, double-count & back-and-forward certification | read-only, local |
 
 ### `ledgerwell_verify_bundle`
 Input:
@@ -185,9 +186,42 @@ Input:
 ```
 Output (example): ordered stages with `lean_modules`, `benchmark_wiring` (public benchmark ref + device-level profile), `recorded_values`, and anti-tampering checkpoints.
 
+## Carbon Credit Issuer & Registry Double-Count Audit
+
+`ledgerwell_carbon_audit` is a strict, read-only, offline guardrail for carbon credit issuance, registry integrity, and tokenized bridges. It enforces fail-closed semantics: any duplicate serial ID, double retirement, issued/bridged lock conflict, unverified registry bridge, overlapping parcel/vintage boundary, or non-separating baseline (`anti_tbc_separates=false` or `p4_valid=false`) returns `DOUBLE-COUNT-REFUSED` or `CERTIFIED-NO` — never a soft warning. Forward certification requires `baseline_fit.threshold > 0` and `B_ci_upper <= threshold`, returning `NO-RECEIPT` when forward evidence is missing and `E233-PREDICTED-OK` when `predicted_B` is within 25% relative gap of `B`.
+
+Lean 4.36 provenance: `EngineRules`, `FloorValidity`, `Receipt`, `Spatial`, `Conservation`, `ConservationCheck`. Private project/MRV records are referenced only by optional salted SHA-256 `commitment_sha256`; no landowner, developer, or parcel-owner PII is accepted or published.
+
+```json
+{
+  "name": "ledgerwell_carbon_audit",
+  "arguments": {
+    "audit_direction": "back-and-forward",
+    "registry_name": "Verra-VCS",
+    "project_id": "VCS-1234",
+    "serial_records": [
+      {"serial_id": "VCS-1234-2021-0001", "vintage_year": 2021, "quantity_tco2e": 1200, "status": "issued"},
+      {"serial_id": "VCS-1234-2021-0002", "vintage_year": 2021, "quantity_tco2e": 800, "status": "retired"}
+    ],
+    "baseline_fit": {
+      "A": 40.0,
+      "B": 0.06,
+      "B_ci_upper": 0.08,
+      "threshold": 0.12,
+      "predicted_B": 0.065,
+      "anti_tbc_separates": true,
+      "p4_valid": true
+    },
+    "commitment_sha256": "<64-hex-salted-MRV-commitment>"
+  }
+}
+```
+
+Output includes `status`, `double_count_check` (`duplicate_serials`, `double_retired`, `net_valid_tco2e`, `offending_serials`), `backward_audit`, `forward_certification`, `lean_modules`, and `findings`. Signed public carbon-registry audit receipts are published in `trustzeledgers/ledgerwell-proof-bundle` and verifiable offline with `verify_bundle.py`.
+
 ## 42-coupling catalog (public metadata only)
 
-`bundled/modes_catalog.json` (v0.3.0) contains 41 modes / 42 coupling rows. Each row includes:
+`bundled/modes_catalog.json` (v0.3.1) contains 41 modes / 42 coupling rows plus the `carbon_registry_coupling` metadata tag for `ledgerwell_carbon_audit`. Each row includes:
 - `mode_id`, `variant`, `family`, `title`, `theory_anchor`
 - `multiplicative_mechanics` (A/w + B scaling, weakest-leg / no-manufacture composition)
 - `security_defense_mapping` (tamper/boundary/fail-open classes prevented)

@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "n_rows": 42,
   "n_modes": 41,
   "modes": [
@@ -2866,5 +2866,59 @@
         ]
       }
     }
+  ],
+  "carbon_registry_coupling": {
+    "mode_id": "carbon_registry_audit",
+    "variant": "back-and-forward",
+    "family": "conservation",
+    "title": "Carbon Credit Registry, Double-Count & Back-and-Forward Certification",
+    "mcp_tool": "ledgerwell_carbon_audit",
+    "theory_anchor": "A/w + B floor for baseline/permanence, weakest-leg conservation composition, and serial/parity double-count exclusion",
+    "multiplicative_mechanics": "Backward serial/retirement integrity and forward ex-ante permanence floor compose by weakest leg: any duplicate serial, double retirement, unverified bridge, overlapping parcel/vintage boundary, or non-separating baseline is a hard refusal, never a soft warning.",
+    "security_defense_mapping": "Blocks duplicate-issuance, double-retirement, cross-bridge double counting, baseline tampering, and PII leakage from private project/MRV tapes (salted SHA-256 commitments only).",
+    "lean_modules": [
+      "EngineRules",
+      "FloorValidity",
+      "Receipt",
+      "Spatial",
+      "Conservation",
+      "ConservationCheck"
+    ],
+    "required_params": [
+      "audit_direction",
+      "registry_name",
+      "project_id",
+      "serial_records"
+    ],
+    "optional_params": [
+      "baseline_fit",
+      "commitment_sha256"
+    ],
+    "threshold_required": true,
+    "json_callable": true,
+    "stop_rules": [
+      "DOUBLE-COUNT-REFUSED on duplicate serials, double retirement, or issued/bridged lock conflicts",
+      "CERTIFIED-NO on non-separating baseline (anti_tbc_separates false or p4_valid false), B_ci_upper > threshold, or unverified bridge",
+      "NO-RECEIPT when forward threshold/baseline_fit is missing",
+      "E233-PREDICTED-OK when predicted_B is within 25% relative gap of B",
+      "CERTIFIED-PASS only on clean backward/forward checks with no findings"
+    ],
+    "public_benchmark_ref": "public carbon-registry snapshot summaries (issued/retired/cancelled serials) with deterministic offline replay",
+    "recorded_values_source": "trustzeledgers/ledgerwell-proof-bundle carbon registry receipts (signed under prod_root_v1)",
+    "zero_pii_policy": "private project/landowner/developer tapes are referenced only by salted SHA-256 commitments; no PII, keys, or salts are published"
+  },
+  "mcp_tools": [
+    "ledgerwell_verify_bundle",
+    "ledgerwell_create_seal",
+    "ledgerwell_request_certification",
+    "ledgerwell_mode_card",
+    "ledgerwell_preflight_gate",
+    "ledgerwell_batch_planner",
+    "ledgerwell_receipt_inspect",
+    "ledgerwell_cost_ledger",
+    "ledgerwell_privacy_attest",
+    "ledgerwell_zirconolite_floor",
+    "ledgerwell_optimizer_plan",
+    "ledgerwell_carbon_audit"
   ]
 }

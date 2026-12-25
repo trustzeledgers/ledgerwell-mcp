@@ -40,6 +40,17 @@ Treat the LedgerWell rail as a guardrail against hallucinated certainty, data ta
 - Pass candidate runs to `ledgerwell_batch_planner` to dedupe by seal hash and cap index spend.
 - Record results with `ledgerwell_cost_ledger` and keep terminal non-retry verdicts terminal.
 
+## Carbon Credit & Registry Audit Rules (fail-closed)
+
+When auditing carbon credit issuances, retirements, tokenized bridges, or baseline/permanence claims:
+
+1. **Never certify unverified serials.** Call `ledgerwell_carbon_audit` with `audit_direction`, `registry_name`, `project_id`, and `serial_records`. Require unique serial IDs, positive quantities, valid statuses (`issued`, `retired`, `bridged`, `cancelled`), and no double retirement.
+2. **Fail closed on double counting.** Any duplicate serial, double-retired serial, issued/bridged lock conflict, overlapping parcel/vintage boundary, or unverified bridge returns `DOUBLE-COUNT-REFUSED` or `CERTIFIED-NO`. Never downgrade to a warning or manually reconcile credits.
+3. **Fail closed on non-separating baselines.** When `baseline_fit` is supplied, `anti_tbc_separates` and `p4_valid` must both be `true`. Forward certification additionally requires `threshold > 0` and `B_ci_upper <= threshold`; missing forward evidence returns `NO-RECEIPT`.
+4. **Handle E233 boundary transfers honestly.** `E233-PREDICTED-OK` means `predicted_B` is within 25% relative gap of `B`: it is a predicted boundary transfer, not a fitted or signed certificate.
+5. **Zero PII / no private tapes.** Private landowner/developer/MRV records are represented only by a salted SHA-256 `commitment_sha256`; never publish names, parcels with owner identity, keys, or salts.
+6. **Lean provenance.** Reference `EngineRules`, `FloorValidity`, `Receipt`, `Spatial`, `Conservation`, `ConservationCheck` from the catalog's `carbon_registry_coupling` entry.
+
 ## MCP wiring
 
 ```json
@@ -55,7 +66,7 @@ Treat the LedgerWell rail as a guardrail against hallucinated certainty, data ta
 
 Use `python` instead of `python3` on Windows if needed.
 
-## v0.3.0 Tooling (11 tools)
+## v0.3.1 Tooling (12 tools)
 
 - `ledgerwell_verify_bundle` - offline bundle verification (signatures, seals, cross-references).
 - `ledgerwell_create_seal` - additive pre-run SHA-256 seal (no overwrite).
@@ -68,5 +79,6 @@ Use `python` instead of `python3` on Windows if needed.
 - `ledgerwell_privacy_attest` - salted commitment invariant checks (zero PII).
 - `ledgerwell_zirconolite_floor` - physical/long-horizon integrity floor evaluation.
 - `ledgerwell_optimizer_plan` - optimizer/advanced prediction workflow routing.
+- `ledgerwell_carbon_audit` - strict carbon credit registry, double-count, and back-and-forward certification.
 
 Terminal non-retry rules: never retry `CERTIFIED-NO` (real floor or axis-does-not-convert), `CALIBRATE`, `THRESHOLD-REQUIRED`, `NO-RECEIPT`, `NOT-TESTABLE`, `EDGE`, or `FORM-SPLIT`. Retry only transient transport/readiness.

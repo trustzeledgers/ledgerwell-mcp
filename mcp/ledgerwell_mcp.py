@@ -13,6 +13,7 @@ Tools:
   - ledgerwell_privacy_attest
   - ledgerwell_zirconolite_floor
   - ledgerwell_optimizer_plan
+  - ledgerwell_carbon_audit
 """
 from __future__ import annotations
 
@@ -27,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 SERVER_NAME = "ledgerwell-mcp"
-SERVER_VERSION = "0.3.0"
+SERVER_VERSION = "0.3.1"
 PROTOCOL_VERSION = "2024-11-05"
 
 BUNDLE_VERIFIER = Path(__file__).resolve().parents[1] / "bundled" / "verify_bundle.py"
@@ -61,7 +62,7 @@ def err(msg: str, code: str = "bad_request") -> dict[str, Any]:
     return {"ok": False, "error": {"code": code, "message": msg}}
 
 
-# ---------------- tool definitions (11 tools) ----------------
+# ---------------- tool definitions (12 tools) ----------------
 
 TOOLS = [
     {
@@ -616,8 +617,115 @@ TOOLS = [
             "required": ["ok", "status", "objective", "stages"],
         },
     },
+    {
+        "name": "ledgerwell_carbon_audit",
+        "title": "Audit Carbon Credits & Registry Integrity",
+        "description": "Run a strict, read-only carbon credit and registry audit locally with zero disk writes or network calls. Pass audit_direction (backward, forward, or back-and-forward, defaulting to back-and-forward), registry_name, project_id, and serial_records (a list of credit batch objects with serial_id, vintage_year, quantity_tco2e, and status), optionally paired with baseline_fit floor parameters and commitment_sha256 for zero-PII MRV binding. Enforces fail-closed checks against duplicate serials, double-retirement, cross-bridge double counting, and non-separating baselines, returning DOUBLE-COUNT-REFUSED, CERTIFIED-NO, NO-RECEIPT, E233-PREDICTED-OK, or CERTIFIED-PASS. Use this for carbon credit issuance and registry verification; use ledgerwell_privacy_attest for general salted-hash compliance checks, or ledgerwell_request_certification for live signed kernel receipts.",
+        "annotations": {
+            "title": "Audit Carbon Credits & Registry Integrity",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "audit_direction": {
+                    "type": "string",
+                    "enum": ["backward", "forward", "back-and-forward"],
+                    "default": "back-and-forward",
+                    "description": "Audit direction: backward (historical issuance/retirement & baseline check), forward (ex-ante issuance & permanence floor gate), or back-and-forward (full bidirectional certification).",
+                },
+                "registry_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Target carbon registry or tokenized bridge identifier.",
+                    "examples": ["Verra-VCS", "Gold-Standard", "ACR", "CAR", "ART-TREES", "OnChain-Bridge"],
+                },
+                "project_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Registry project identifier.",
+                    "examples": ["VCS-1234"],
+                },
+                "serial_records": {
+                    "type": "array",
+                    "description": "List of credit batch objects ({ serial_id, vintage_year, quantity_tco2e, status: 'issued'|'retired'|'bridged'|'cancelled', beneficiary_commitment? }) checked for duplicate serials, double-retirement, and cross-bridge double counting.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "serial_id": {"type": "string", "minLength": 1},
+                            "vintage_year": {"type": "integer", "minimum": 1990, "maximum": 2100},
+                            "quantity_tco2e": {"type": "number", "exclusiveMinimum": 0},
+                            "status": {"type": "string", "enum": ["issued", "retired", "bridged", "cancelled"]},
+                            "beneficiary_commitment": {"type": "string", "description": "Optional salted SHA-256 commitment binding retirement or bridge beneficiary without PII."},
+                            "bridge_verified": {"type": "boolean", "description": "Optional explicit verification flag for bridged serials; bridged credits fail closed unless verified."},
+                            "parcel_id": {"type": "string", "description": "Optional public parcel/boundary identifier used for overlapping vintage-boundary checks."},
+                        },
+                        "required": ["serial_id", "vintage_year", "quantity_tco2e", "status"],
+                        "additionalProperties": False,
+                    },
+                },
+                "baseline_fit": {
+                    "type": "object",
+                    "description": "Optional fitted baseline/permanence floor parameters ({ A, B, B_ci_upper, threshold, predicted_B?, anti_tbc_separates, p4_valid }) evaluated under Lean fail-closed floor rules.",
+                    "properties": {
+                        "A": {"type": "number"},
+                        "B": {"type": "number", "minimum": 0},
+                        "B_ci_upper": {"type": "number", "minimum": 0},
+                        "threshold": {"type": "number", "exclusiveMinimum": 0},
+                        "predicted_B": {"type": "number", "minimum": 0},
+                        "anti_tbc_separates": {"type": "boolean"},
+                        "p4_valid": {"type": "boolean"},
+                    },
+                    "additionalProperties": False,
+                },
+                "commitment_sha256": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{64}$",
+                    "description": "Optional 64-character hex SHA-256 hash of salted private project/MRV records for zero-PII audit binding.",
+                },
+            },
+            "required": ["audit_direction", "registry_name", "project_id", "serial_records"],
+            "additionalProperties": False,
+        },
+        "outputSchema": {
+            "type": "object",
+            "properties": {
+                "ok": {"type": "boolean"},
+                "status": {
+                    "type": "string",
+                    "enum": ["CERTIFIED-PASS", "E233-PREDICTED-OK", "CERTIFIED-NO", "NO-RECEIPT", "DOUBLE-COUNT-REFUSED"],
+                },
+                "audit_direction": {"type": "string"},
+                "registry_name": {"type": "string"},
+                "project_id": {"type": "string"},
+                "double_count_check": {
+                    "type": "object",
+                    "properties": {
+                        "duplicate_serials": {"type": "array", "items": {"type": "string"}},
+                        "double_retired": {"type": "array", "items": {"type": "string"}},
+                        "net_valid_tco2e": {"type": "number"},
+                        "offending_serials": {"type": "array", "items": {"type": "string"}},
+                        "bridge_anomalies": {"type": "array", "items": {"type": "string"}},
+                        "overlapping_boundaries": {"type": "array", "items": {"type": "object"}},
+                    },
+                    "required": ["duplicate_serials", "double_retired", "net_valid_tco2e"],
+                },
+                "backward_audit": {"type": "object"},
+                "forward_certification": {"type": "object"},
+                "lean_modules": {"type": "array", "items": {"type": "string"}},
+                "findings": {"type": "array", "items": {"type": "string"}},
+                "commitment_sha256": {"type": "string"},
+            },
+            "required": [
+                "ok", "status", "audit_direction", "double_count_check",
+                "backward_audit", "forward_certification", "lean_modules", "findings",
+            ],
+        },
+    },
 ]
-
 
 # ---------------- protocol plumbing ----------------
 
@@ -1582,6 +1690,296 @@ def tool_optimizer_plan(args: dict[str, Any]) -> dict[str, Any]:
         "notes": ["Plan is local and deterministic; no disk writes, no network calls, no index spend."],
     }
 
+
+CARBON_LEAN_MODULES = [
+    "EngineRules",
+    "FloorValidity",
+    "Receipt",
+    "Spatial",
+    "Conservation",
+    "ConservationCheck",
+]
+CARBON_STATUSES = {"issued", "retired", "bridged", "cancelled"}
+
+
+def tool_carbon_audit(args: dict[str, Any]) -> dict[str, Any]:
+    direction = args.get("audit_direction", "back-and-forward")
+    registry_name = args.get("registry_name")
+    project_id = args.get("project_id")
+    serial_records = args.get("serial_records")
+    baseline_fit = args.get("baseline_fit")
+    commitment = args.get("commitment_sha256")
+
+    findings: list[str] = []
+    lean_modules = list(CARBON_LEAN_MODULES)
+
+    def result(status: str, **extra: Any) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "ok": status in ("CERTIFIED-PASS", "E233-PREDICTED-OK"),
+            "status": status,
+            "audit_direction": direction,
+            "registry_name": registry_name,
+            "project_id": project_id,
+            "lean_modules": lean_modules,
+            "findings": findings,
+        }
+        payload.update(extra)
+        return payload
+
+    if direction not in ("backward", "forward", "back-and-forward"):
+        return err("audit_direction must be backward, forward, or back-and-forward")
+    if not isinstance(registry_name, str) or not registry_name.strip():
+        return err("registry_name is required")
+    if not isinstance(project_id, str) or not project_id.strip():
+        return err("project_id is required")
+    if not isinstance(serial_records, list) or not serial_records:
+        return err("serial_records is required (non-empty list)")
+    if commitment is not None:
+        if not isinstance(commitment, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", commitment.strip()):
+            return err("commitment_sha256 must be a 64-character hex SHA-256 hash")
+        commitment = commitment.strip().lower()
+    if baseline_fit is not None and not isinstance(baseline_fit, dict):
+        return err("baseline_fit must be an object when provided")
+
+    empty_dc = {
+        "duplicate_serials": [],
+        "double_retired": [],
+        "net_valid_tco2e": 0.0,
+        "offending_serials": [],
+        "bridge_anomalies": [],
+        "overlapping_boundaries": [],
+    }
+    empty_back = {"checked": False, "serial_continuity": None, "baseline_separation": None}
+    empty_fwd = {"checked": False, "floor_boundary": None, "predicted_boundary_transfer": None}
+
+    # 1) Strict double-count & registry integrity gate (fail-closed)
+    seen_serials: dict[str, list[dict[str, Any]]] = {}
+    retired_serials: set[str] = set()
+    double_retired: list[str] = []
+    invalid_status_serials: list[str] = []
+    bridge_anomalies: list[str] = []
+    invalid_records: list[str] = []
+    for i, rec in enumerate(serial_records):
+        if not isinstance(rec, dict):
+            invalid_records.append(f"record[{i}]")
+            continue
+        sid = rec.get("serial_id")
+        status = rec.get("status")
+        qty = rec.get("quantity_tco2e")
+        vyear = rec.get("vintage_year")
+        if not isinstance(sid, str) or not sid.strip():
+            invalid_records.append(f"record[{i}].serial_id")
+            continue
+        sid = sid.strip()
+        if status not in CARBON_STATUSES:
+            invalid_status_serials.append(sid)
+        if not isinstance(qty, (int, float)) or isinstance(qty, bool) or qty <= 0:
+            invalid_records.append(sid)
+        if not isinstance(vyear, int) or isinstance(vyear, bool) or vyear < 1990 or vyear > 2100:
+            invalid_records.append(sid)
+        seen_serials.setdefault(sid, []).append(rec)
+        if status == "retired":
+            if sid in retired_serials:
+                if sid not in double_retired:
+                    double_retired.append(sid)
+            retired_serials.add(sid)
+        if status == "bridged":
+            verified = rec.get("bridge_verified")
+            ben_commit = rec.get("beneficiary_commitment")
+            has_lock = verified is True or (
+                isinstance(ben_commit, str) and bool(re.fullmatch(r"[a-fA-F0-9]{64}", ben_commit.strip()))
+            )
+            if verified is False or not has_lock:
+                bridge_anomalies.append(sid)
+                findings.append(f"unverified registry bridge or missing lock/cancellation commitment for serial {sid}")
+
+    duplicate_serials = sorted(sid for sid, recs in seen_serials.items() if len(recs) > 1)
+    status_conflicts: list[str] = []
+    for sid, recs in seen_serials.items():
+        statuses = {r.get("status") for r in recs if isinstance(r, dict)}
+        if "bridged" in statuses and ("issued" in statuses or "retired" in statuses):
+            has_lock = any(
+                r.get("bridge_verified") is True or
+                (isinstance(r.get("beneficiary_commitment"), str) and
+                 bool(re.fullmatch(r"[a-fA-F0-9]{64}", str(r.get("beneficiary_commitment")).strip())))
+                for r in recs if isinstance(r, dict)
+            )
+            if not has_lock:
+                status_conflicts.append(sid)
+
+    # overlapping vintage / parcel boundary check (public identifiers only)
+    overlapping_boundaries: list[dict[str, Any]] = []
+    parcel_vintages: dict[str, list[tuple[int, str]]] = {}
+    for rec in serial_records:
+        if not isinstance(rec, dict):
+            continue
+        parcel = rec.get("parcel_id")
+        vyear = rec.get("vintage_year")
+        sid = rec.get("serial_id")
+        if isinstance(parcel, str) and parcel.strip() and isinstance(vyear, int) and isinstance(sid, str):
+            parcel_vintages.setdefault(parcel.strip(), []).append((vyear, sid.strip()))
+    for parcel, entries in sorted(parcel_vintages.items()):
+        by_year: dict[int, set[str]] = {}
+        for vyear, sid in entries:
+            by_year.setdefault(vyear, set()).add(sid)
+        for vyear, sids in sorted(by_year.items()):
+            if len(sids) > 1:
+                overlapping_boundaries.append({"parcel_id": parcel, "vintage_year": vyear, "serial_ids": sorted(sids)})
+                findings.append(f"overlapping parcel/vintage boundary on parcel {parcel} vintage {vyear}: multiple serials")
+
+    net_valid = 0.0
+    for sid, recs in seen_serials.items():
+        if len(recs) == 1:
+            rec = recs[0]
+            qty = rec.get("quantity_tco2e")
+            st = rec.get("status")
+            if isinstance(qty, (int, float)) and not isinstance(qty, bool) and qty > 0:
+                # issued and bridged (verified) represent outstanding/active credits; retired and cancelled do not
+                if st in ("issued", "bridged") and sid not in bridge_anomalies and sid not in invalid_status_serials:
+                    net_valid += float(qty)
+
+    offending = sorted(set(duplicate_serials + double_retired + status_conflicts + invalid_status_serials + bridge_anomalies + invalid_records))
+    dc_check = {
+        "duplicate_serials": duplicate_serials,
+        "double_retired": double_retired,
+        "net_valid_tco2e": net_valid,
+        "offending_serials": offending,
+        "bridge_anomalies": sorted(set(bridge_anomalies)),
+        "status_conflicts": sorted(set(status_conflicts)),
+        "invalid_status_serials": sorted(set(invalid_status_serials)),
+        "invalid_records": sorted(set(invalid_records)),
+        "overlapping_boundaries": overlapping_boundaries,
+    }
+
+    if offending or overlapping_boundaries:
+        if duplicate_serials:
+            findings.append("DOUBLE-COUNT-REFUSED: duplicate serial IDs " + ", ".join(duplicate_serials))
+        if double_retired:
+            findings.append("DOUBLE-COUNT-REFUSED: double-retired serial IDs " + ", ".join(double_retired))
+        if status_conflicts:
+            findings.append("DOUBLE-COUNT-REFUSED: issued/bridged lock conflicts " + ", ".join(status_conflicts))
+        if bridge_anomalies:
+            findings.append("CERTIFIED-NO: unverified bridge serial IDs " + ", ".join(sorted(set(bridge_anomalies))))
+        if invalid_status_serials:
+            findings.append("CERTIFIED-NO: invalid status serial IDs " + ", ".join(sorted(set(invalid_status_serials))))
+        if invalid_records:
+            findings.append("CERTIFIED-NO: invalid record fields " + ", ".join(sorted(set(invalid_records))))
+        return result(
+            "DOUBLE-COUNT-REFUSED" if (duplicate_serials or double_retired or status_conflicts) else "CERTIFIED-NO",
+            double_count_check=dc_check,
+            backward_audit=empty_back,
+            forward_certification=empty_fwd,
+            commitment_sha256=commitment,
+        )
+
+    # 2) Backward audit (historical verification)
+    backward_audit: dict[str, Any] = {"checked": direction in ("backward", "back-and-forward")}
+    baseline_failure = False
+    if backward_audit["checked"]:
+        vintages = [r.get("vintage_year") for r in serial_records if isinstance(r, dict)]
+        backward_audit["serial_continuity"] = {
+            "total_records": len(serial_records),
+            "unique_serials": len(seen_serials),
+            "quantity_positive": all(
+                isinstance(r.get("quantity_tco2e"), (int, float)) and not isinstance(r.get("quantity_tco2e"), bool) and r["quantity_tco2e"] > 0
+                for r in serial_records if isinstance(r, dict)
+            ),
+            "vintage_years": sorted(set(v for v in vintages if isinstance(v, int))),
+            "retired_tco2e": sum(
+                float(r["quantity_tco2e"]) for r in serial_records
+                if isinstance(r, dict) and r.get("status") == "retired" and isinstance(r.get("quantity_tco2e"), (int, float))
+            ),
+        }
+        findings.append("backward audit: serial continuity and positive quantities verified; no duplicate or double-retired serials")
+        if baseline_fit is not None:
+            anti = baseline_fit.get("anti_tbc_separates")
+            p4 = baseline_fit.get("p4_valid")
+            backward_audit["baseline_separation"] = {
+                "anti_tbc_separates": anti,
+                "p4_valid": p4,
+                "pass": anti is True and p4 is True,
+            }
+            if anti is not True or p4 is not True:
+                baseline_failure = True
+                findings.append("CERTIFIED-NO: baseline separation failed (anti_tbc_separates and p4_valid must both be true)")
+
+    # 3) Forward certification (ex-ante issuance & permanence gate)
+    forward_cert: dict[str, Any] = {"checked": direction in ("forward", "back-and-forward")}
+    forward_no_receipt = False
+    forward_failure = False
+    e233_ok = False
+    if forward_cert["checked"]:
+        if baseline_fit is None:
+            forward_no_receipt = True
+            forward_cert["floor_boundary"] = "NO-RECEIPT"
+            findings.append("NO-RECEIPT: baseline_fit is required for forward ex-ante certification")
+        else:
+            B = baseline_fit.get("B")
+            B_ci_upper = baseline_fit.get("B_ci_upper")
+            threshold = baseline_fit.get("threshold")
+            predicted_B = baseline_fit.get("predicted_B")
+            anti = baseline_fit.get("anti_tbc_separates")
+            p4 = baseline_fit.get("p4_valid")
+            for name, val in (("B", B), ("B_ci_upper", B_ci_upper), ("threshold", threshold)):
+                if not isinstance(val, (int, float)) or isinstance(val, bool):
+                    forward_no_receipt = True
+                    findings.append(f"NO-RECEIPT: baseline_fit.{name} is required and must be numeric")
+            if not forward_no_receipt:
+                if threshold <= 0 or B < 0 or B_ci_upper < 0:
+                    forward_failure = True
+                    findings.append("CERTIFIED-NO: threshold must be > 0 and B/B_ci_upper >= 0")
+                elif anti is not True or p4 is not True:
+                    baseline_failure = True
+                    forward_failure = True
+                    findings.append("CERTIFIED-NO: failed baseline separation on forward gate (anti_tbc_separates and p4_valid must both be true)")
+                elif B_ci_upper > threshold or B > threshold:
+                    forward_failure = True
+                    forward_cert["floor_boundary"] = "NO-RECEIPT"
+                    findings.append(f"CERTIFIED-NO: permanence floor B_ci_upper {B_ci_upper} exceeds threshold {threshold}")
+                else:
+                    forward_cert["floor_boundary"] = "OK"
+                    if predicted_B is not None:
+                        if not isinstance(predicted_B, (int, float)) or isinstance(predicted_B, bool) or predicted_B < 0:
+                            forward_failure = True
+                            findings.append("CERTIFIED-NO: predicted_B must be numeric and >= 0 when provided")
+                        else:
+                            denom = abs(float(B)) if B != 0 else 1.0
+                            rel_gap = abs(float(predicted_B) - float(B)) / denom
+                            forward_cert["predicted_boundary_transfer"] = {
+                                "predicted_B": predicted_B,
+                                "B": B,
+                                "relative_gap": rel_gap,
+                                "within_25_percent": rel_gap <= 0.25,
+                            }
+                            if rel_gap <= 0.25:
+                                e233_ok = True
+                                findings.append(f"E233-PREDICTED-OK: predicted_B rel gap {rel_gap:.4f} <= 0.25 boundary transfer")
+                            else:
+                                forward_failure = True
+                                findings.append(f"CERTIFIED-NO: predicted_B rel gap {rel_gap:.4f} exceeds 0.25 band")
+                    else:
+                        findings.append("forward certification: B_ci_upper within threshold; no predicted_B boundary transfer")
+
+    if forward_no_receipt:
+        status = "NO-RECEIPT"
+    elif baseline_failure or forward_failure:
+        status = "CERTIFIED-NO"
+    elif e233_ok:
+        status = "E233-PREDICTED-OK"
+    elif direction == "backward" and baseline_fit is not None and baseline_fit.get("anti_tbc_separates") is True and baseline_fit.get("p4_valid") is True:
+        status = "CERTIFIED-PASS"
+    else:
+        status = "CERTIFIED-PASS"
+
+    return result(
+        status,
+        double_count_check=dc_check,
+        backward_audit=backward_audit,
+        forward_certification=forward_cert,
+        commitment_sha256=commitment,
+        notes=["Deterministic local audit only; no disk writes, no network calls, no certification issued."],
+    )
+
 TOOL_HANDLERS = {
     "ledgerwell_verify_bundle": tool_verify_bundle,
     "ledgerwell_create_seal": tool_create_seal,
@@ -1594,6 +1992,7 @@ TOOL_HANDLERS = {
     "ledgerwell_privacy_attest": tool_privacy_attest,
     "ledgerwell_zirconolite_floor": tool_zirconolite_floor,
     "ledgerwell_optimizer_plan": tool_optimizer_plan,
+    "ledgerwell_carbon_audit": tool_carbon_audit,
 }
 
 
