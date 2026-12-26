@@ -25,7 +25,7 @@ Use the rail as an inference guardrail against hallucinated certainty, data tamp
 
 Terminal non-retry: `CERTIFIED-NO` (real floor or axis-does-not-convert), `CALIBRATE`, `THRESHOLD-REQUIRED`, `NO-RECEIPT`, `NOT-TESTABLE`, `EDGE`, `FORM-SPLIT`.
 
-## MCP server (12 tools)
+## MCP server (13 tools)
 
 Zero-dependency stdio MCP server (`mcp/ledgerwell_mcp.py`, Python 3.10+ stdlib only). No network access, no telemetry.
 
@@ -57,7 +57,7 @@ Zero-dependency stdio MCP server (`mcp/ledgerwell_mcp.py`, Python 3.10+ stdlib o
 
 On Windows, use `python` instead of `python3` if needed.
 
-## Tools (all 12) with examples
+## Tools (all 13) with examples
 
 | Tool | Purpose | Safety |
 |---|---|---|
@@ -73,6 +73,91 @@ On Windows, use `python` instead of `python3` if needed.
 | `ledgerwell_zirconolite_floor` | Physical/long-horizon floor evaluation | read-only, local |
 | `ledgerwell_optimizer_plan` | Optimizer/advanced prediction workflow routing | read-only, local |
 | `ledgerwell_carbon_audit` | Carbon credit registry, double-count & back-and-forward certification | read-only, local |
+| `ledgerwell_run_pipeline` | End-to-end 8-module prediction-execution-validation cycle with closed-loop feedback | read-only, local |
+
+## Data Flow Diagram & 8-Module Connective Pathway
+
+`ledgerwell_run_pipeline` executes the complete deterministic cycle locally with zero disk writes and zero network calls. Each stage hands structured evidence to the next; feedback rules halt or route on quota, floor, carbon-audit, or bundle-verification failure.
+
+```mermaid
+flowchart TD
+    IN["bundle_path + candidates + floor_params<br/>(optional: objective, mode_ids, carbon_audit_params,<br/>receipt_path, pulse_path, max_index_spend, renewal_guard)"]
+    S1["1. optimizer_plan<br/>objective + mode_ids -> ordered stage plan"]
+    S2["2. batch_planner<br/>bundle + candidates + pulse -> planned / deferred / spend"]
+    S3["3. cost_ledger<br/>quota + receipt accounting -> cert_left"]
+    Q{"cert_left &lt; renewal_guard?<br/>(6 &lt; 10)"}
+    FQ["feedback: QUOTA-WARNING:<br/>defer non-essential runs until renewal"]
+    S4["4. mode_card<br/>primary mode -> thresholds + rail metadata"]
+    S5["5. zirconolite_floor<br/>w_star = A / (tau^2 - max(0, B))<br/>budget_remaining = max(0, 1 - w_star)"]
+    FB{"floor_pass AND<br/>w_star defined?"}
+    FR["feedback: FLOOR-BREACH:<br/>recalibrate tau or switch channel<br/>status: PIPELINE-REFUSED"]
+    S6["6. carbon_audit (optional)<br/>double-count + baseline_fit + E233 band"]
+    CR{"audit refused?<br/>(DOUBLE-COUNT-REFUSED /<br/>CERTIFIED-NO / NO-RECEIPT)"}
+    FE["feedback: E233-CONFIRMED:<br/>hyperparameter within 25% band"]
+    S7["7. receipt_inspect<br/>verdict read-order + next route"]
+    S8["8. verify_bundle<br/>seals / signatures / cross-refs"]
+    VB{"exit_code == 0?"}
+    CERT["status: PIPELINE-CERTIFIED<br/>bundle_valid: true"]
+    HALT["status: PIPELINE-HALTED<br/>bundle_valid: false"]
+
+    IN --> S1 --> S2 --> S3 --> Q
+    Q -- yes --> FQ --> S4
+    Q -- no --> S4
+    S4 --> S5 --> FB
+    FB -- no --> FR
+    FB -- yes --> S6 --> CR
+    CR -- yes --> FR
+    CR -- no --> FE --> S7 --> S8 --> VB
+    VB -- yes --> CERT
+    VB -- no --> HALT
+```
+
+**Connective pathway (verified integration inputs):**
+
+| Step | Handoff | Verified value (Case A) |
+|---|---|---|
+| 1 `optimizer_plan` | `objective`, `selected_mode_ids`, `stages`, `anti_tampering_checkpoints` | `hyperparameter-floor` -> `certify`, `certify_tail` |
+| 2 `batch_planner` | `planned`, `deferred`, `reuse_count`, `estimated_index_spend` | 2 planned, `max_index_spend=5` |
+| 3 `cost_ledger` | `cert_left`, `ca_left`, `receipts`, `notes` | `cert_left=6 < renewal_guard=10` -> `QUOTA-WARNING` (non-halting) |
+| 4 `mode_card` | `mode_id`, `count`, `modes` | primary mode `certify` |
+| 5 `zirconolite_floor` | `A`, `B`, `B_ci_upper`, `tau`, `w_star`, `budget_remaining`, `floor_pass` | `A=0.1, B=-0.05, B_ci_upper=0.15, tau=0.8` -> `w_star=0.1/(0.8^2-0)=0.15625` (~0.156), `budget_remaining=0.84375`, `floor_pass=true` |
+| 6 `carbon_audit` | `status`, `double_count_check`, `predicted_boundary_transfer`, `findings` | baseline `B=0.10`, `predicted_B=0.12` -> `rel_gap=\|0.12-0.10\|/\|0.10\|=0.20` (within 25% band) -> `E233-PREDICTED-OK` + `E233-CONFIRMED` |
+| 7 `receipt_inspect` | `receipt_name`, `verdicts`, `routes`, `terminal_non_retry`, `evidence_tier` | first valid receipt in `receipts/` |
+| 8 `verify_bundle` | `status`, `exit_code`, `summary` | `exit_code=0`, `bundle_valid=true`, `PIPELINE-CERTIFIED` |
+
+Case B (floor breach): `tau=0.1 < B_ci_upper=0.15` fails Step 5 and short-circuits `PIPELINE-REFUSED` with `FLOOR-BREACH: recalibrate tau or switch channel` (after the non-halting Step 3 `QUOTA-WARNING`), skipping Steps 6-8 and never touching the bundle.
+
+### `ledgerwell_run_pipeline`
+Input (Case A, abridged):
+```json
+{
+  "bundle_path": "./ledgerwell-proof-bundle",
+  "objective": "hyperparameter-floor",
+  "mode_ids": ["certify", "certify_tail"],
+  "candidates": [{"mode": "certify", "seal_name": "case_a", "A": 0.1, "w": 0.2, "cost": 1}],
+  "floor_params": {"domain": "general-floor", "A": 0.1, "B": -0.05, "B_ci_upper": 0.15, "tau": 0.8},
+  "carbon_audit_params": {
+    "audit_direction": "back-and-forward",
+    "registry_name": "GCC-OffsetsDB",
+    "project_id": "PROJECT-001",
+    "serial_records": [{"serial_id": "GCC-001", "status": "issued", "quantity_tco2e": 100.0, "vintage_year": 2024}],
+    "baseline_fit": {"A": 0.1, "B": 0.10, "B_ci_upper": 0.15, "threshold": 0.5, "predicted_B": 0.12, "anti_tbc_separates": true, "p4_valid": true}
+  },
+  "max_index_spend": 5,
+  "renewal_guard": 10
+}
+```
+Output (verified):
+```json
+{
+  "ok": true,
+  "status": "PIPELINE-CERTIFIED",
+  "stages_executed": ["optimizer_plan", "batch_planner", "cost_ledger", "mode_card", "zirconolite_floor", "carbon_audit", "receipt_inspect", "verify_bundle"],
+  "feedback_actions": ["QUOTA-WARNING: defer non-essential runs until renewal", "E233-CONFIRMED: hyperparameter within 25% band"],
+  "final_verdict": "E233-CONFIRMED",
+  "bundle_valid": true
+}
+```
 
 ### `ledgerwell_verify_bundle`
 Input:
@@ -221,7 +306,7 @@ Output includes `status`, `double_count_check` (`duplicate_serials`, `double_ret
 
 ## 42-coupling catalog (public metadata only)
 
-`bundled/modes_catalog.json` (v0.3.1) contains 41 modes / 42 coupling rows plus the `carbon_registry_coupling` metadata tag for `ledgerwell_carbon_audit`. Each row includes:
+`bundled/modes_catalog.json` (v0.3.2) contains 41 modes / 42 coupling rows plus the `carbon_registry_coupling` metadata tag for `ledgerwell_carbon_audit` and the complete 13-tool MCP list. Each row includes:
 - `mode_id`, `variant`, `family`, `title`, `theory_anchor`
 - `multiplicative_mechanics` (A/w + B scaling, weakest-leg / no-manufacture composition)
 - `security_defense_mapping` (tamper/boundary/fail-open classes prevented)

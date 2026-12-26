@@ -1,0 +1,23 @@
+name: Publish to Open VSX
+on:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run compile
+      - run: npx @vscode/vsce package --out ledgerwell-verifier-0.3.2.vsix
+      - name: Publish to Open VSX via Trusted Publishing (OIDC)
+        env:
+          OVSX_REGISTRY_URL: https://open-vsx.org
+        run: npx --yes ovsx@1.5.0 publish ledgerwell-verifier-0.3.2.vsix --trusted-publishing --skip-duplicate

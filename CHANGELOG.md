@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2
+- Added `ledgerwell_run_pipeline` (Tool #13): deterministic 8-module prediction-execution-validation cycle chaining `optimizer_plan`, `batch_planner`, `cost_ledger`, `mode_card`, `zirconolite_floor`, optional `carbon_audit`, `receipt_inspect`, and `verify_bundle` with zero disk writes or network calls.
+- Closed-loop feedback: non-halting `QUOTA-WARNING` when `cert_left < renewal_guard`, fail-closed `FLOOR-BREACH` (`PIPELINE-REFUSED`) on `w_star`/floor failure, optional `E233-CONFIRMED` on within-25% predicted boundary transfer, carbon double-count/baseline refusal, and final `PIPELINE-CERTIFIED` / `PIPELINE-HALTED` from `verify_bundle`.
+- Added the verified Data Flow Diagram & 8-Module Connective Pathway to `README.md` (`w_star=0.15625`, `rel_gap=0.20`), added integration test `tests/test_run_pipeline.py`, updated `mcp_tools` to 13 entries, and synchronized all release artifacts to 0.3.2.
+
 ## 0.3.1
 - Added `ledgerwell_carbon_audit` (Tool #12): strict read-only offline carbon credit registry, double-count, additionality/permanence floor, and back-and-forward certification with full annotations, inputSchema, outputSchema, and 5.0-grade description.
 - Strict fail-closed refusal (`DOUBLE-COUNT-REFUSED` / `CERTIFIED-NO` / `NO-RECEIPT`) for duplicate serials, double retirement, issued/bridged lock conflicts, unverified bridges, overlapping parcel/vintage boundaries, and non-separating baselines; `E233-PREDICTED-OK` for within-25% predicted boundary transfer; zero-PII salted SHA-256 MRV commitment binding.

@@ -66,7 +66,7 @@ When auditing carbon credit issuances, retirements, tokenized bridges, or baseli
 
 Use `python` instead of `python3` on Windows if needed.
 
-## v0.3.1 Tooling (12 tools)
+## v0.3.2 Tooling (13 tools)
 
 - `ledgerwell_verify_bundle` - offline bundle verification (signatures, seals, cross-references).
 - `ledgerwell_create_seal` - additive pre-run SHA-256 seal (no overwrite).
@@ -80,5 +80,6 @@ Use `python` instead of `python3` on Windows if needed.
 - `ledgerwell_zirconolite_floor` - physical/long-horizon integrity floor evaluation.
 - `ledgerwell_optimizer_plan` - optimizer/advanced prediction workflow routing.
 - `ledgerwell_carbon_audit` - strict carbon credit registry, double-count, and back-and-forward certification.
+- `ledgerwell_run_pipeline` - deterministic 8-module prediction-execution-validation cycle with closed-loop feedback.
 
 Terminal non-retry rules: never retry `CERTIFIED-NO` (real floor or axis-does-not-convert), `CALIBRATE`, `THRESHOLD-REQUIRED`, `NO-RECEIPT`, `NOT-TESTABLE`, `EDGE`, or `FORM-SPLIT`. Retry only transient transport/readiness.

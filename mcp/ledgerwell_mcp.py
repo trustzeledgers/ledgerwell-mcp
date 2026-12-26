@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 SERVER_NAME = "ledgerwell-mcp"
-SERVER_VERSION = "0.3.1"
+SERVER_VERSION = "0.3.2"
 PROTOCOL_VERSION = "2024-11-05"
 
 BUNDLE_VERIFIER = Path(__file__).resolve().parents[1] / "bundled" / "verify_bundle.py"
@@ -724,6 +724,163 @@ TOOLS = [
                 "backward_audit", "forward_certification", "lean_modules", "findings",
             ],
         },
+    },
+    {
+        "name": "ledgerwell_run_pipeline",
+        "title": "Execute 8-Module Prediction-Validation Pipeline",
+        "description": "Execute the complete 8-module prediction-execution-validation pipeline locally with zero disk writes or network calls. Chains optimizer_plan, batch_planner, cost_ledger, mode_card, zirconolite_floor, optional carbon_audit, receipt_inspect, and verify_bundle in deterministic sequence, applying closed-loop feedback rules (halting or routing when quota drops below renewal_guard, floor bounds breach tau, carbon audit detects double-counting or baseline failure, or bundle verification fails). Use this to run the full end-to-end verification cycle in one call; use individual tools when inspecting or gating single steps.",
+        "annotations": {
+            "title": "Execute 8-Module Prediction-Validation Pipeline",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "bundle_path": {
+                    "type": "string",
+                    "description": "Path to the proof bundle directory root containing seals/, receipts/, and keys/."
+                },
+                "objective": {
+                    "type": "string",
+                    "enum": [
+                        "inference-guardrail",
+                        "security-hardening",
+                        "hyperparameter-floor",
+                        "multi-channel-mvi",
+                        "cross-family-transfer"
+                    ],
+                    "default": "security-hardening",
+                    "description": "Target optimization objective for Step 1 (ledgerwell_optimizer_plan)."
+                },
+                "mode_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Optional mode IDs passed to optimizer_plan (e.g., ['certify', 'certify_tail'])."
+                },
+                "candidates": {
+                    "type": "array",
+                    "items": {
+                        "type": "object"
+                    },
+                    "description": "Candidate run specifications passed to Step 2 (ledgerwell_batch_planner)."
+                },
+                "floor_params": {
+                    "type": "object",
+                    "description": "Boundary floor inputs for Step 5 (ledgerwell_zirconolite_floor): { domain, A, B, B_ci_upper, tau, w_current?, anti_tbc_separates? }. tau maps to the mode-card threshold; w_star = A / (tau^2 - max(0, B)) and budget_remaining = max(0, 1.0 - w_star).",
+                    "properties": {
+                        "domain": {
+                            "type": "string"
+                        },
+                        "A": {
+                            "type": "number"
+                        },
+                        "B": {
+                            "type": "number"
+                        },
+                        "B_ci_upper": {
+                            "type": "number"
+                        },
+                        "tau": {
+                            "type": "number"
+                        },
+                        "threshold": {
+                            "type": "number"
+                        },
+                        "w_current": {
+                            "type": "number"
+                        },
+                        "anti_tbc_separates": {
+                            "type": "boolean"
+                        }
+                    },
+                    "required": [
+                        "A",
+                        "B",
+                        "B_ci_upper",
+                        "tau"
+                    ]
+                },
+                "carbon_audit_params": {
+                    "type": "object",
+                    "description": "Optional carbon registry audit inputs for Step 6 (ledgerwell_carbon_audit): { audit_direction, registry_name, project_id, serial_records, baseline_fit?, commitment_sha256? }."
+                },
+                "receipt_path": {
+                    "type": "string",
+                    "description": "Optional receipt path for Step 7 (ledgerwell_receipt_inspect); defaults to the first valid receipt in bundle_path/receipts/ if omitted."
+                },
+                "pulse_path": {
+                    "type": "string",
+                    "description": "Optional path to cached rail telemetry JSON for quota and renewal-guard checks."
+                },
+                "max_index_spend": {
+                    "type": "integer",
+                    "default": 5,
+                    "description": "Maximum index spend cap for batch scheduling."
+                },
+                "renewal_guard": {
+                    "type": "integer",
+                    "default": 10,
+                    "description": "Minimum remaining signature quota floor before flagging renewal warning."
+                }
+            },
+            "required": [
+                "bundle_path",
+                "candidates",
+                "floor_params"
+            ],
+            "additionalProperties": False
+        },
+        "outputSchema": {
+            "type": "object",
+            "properties": {
+                "ok": {
+                    "type": "boolean"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "PIPELINE-CERTIFIED",
+                        "PIPELINE-REFUSED",
+                        "PIPELINE-HALTED"
+                    ]
+                },
+                "stages_executed": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "handoffs": {
+                    "type": "object"
+                },
+                "feedback_actions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "final_verdict": {
+                    "type": "string"
+                },
+                "bundle_valid": {
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "ok",
+                "status",
+                "stages_executed",
+                "handoffs",
+                "feedback_actions",
+                "final_verdict",
+                "bundle_valid"
+            ]
+        }
     },
 ]
 
@@ -1980,6 +2137,254 @@ def tool_carbon_audit(args: dict[str, Any]) -> dict[str, Any]:
         notes=["Deterministic local audit only; no disk writes, no network calls, no certification issued."],
     )
 
+
+def tool_run_pipeline(args: dict[str, Any]) -> dict[str, Any]:
+    """Deterministic 8-module prediction-execution-validation cycle with closed-loop feedback."""
+    stages: list[str] = []
+    handoffs: dict[str, Any] = {}
+    feedback: list[str] = []
+
+    def finish(status: str, final_verdict: str, bundle_valid: bool = False) -> dict[str, Any]:
+        return {
+            "ok": status == "PIPELINE-CERTIFIED",
+            "status": status,
+            "stages_executed": stages,
+            "handoffs": handoffs,
+            "feedback_actions": feedback,
+            "final_verdict": final_verdict,
+            "bundle_valid": bundle_valid,
+        }
+
+    bundle_path = args.get("bundle_path")
+    candidates = args.get("candidates")
+    floor_params = args.get("floor_params")
+    if not isinstance(bundle_path, str) or not bundle_path.strip():
+        return finish("PIPELINE-REFUSED", "INPUT-REFUSED: bundle_path is required")
+    if not isinstance(candidates, list) or not candidates:
+        return finish("PIPELINE-REFUSED", "INPUT-REFUSED: candidates must be a non-empty list")
+    if not isinstance(floor_params, dict):
+        return finish("PIPELINE-REFUSED", "INPUT-REFUSED: floor_params must be an object")
+
+    objective = args.get("objective", "security-hardening")
+    mode_ids = args.get("mode_ids")
+    pulse_path = args.get("pulse_path")
+    receipt_path = args.get("receipt_path")
+    carbon_params = args.get("carbon_audit_params")
+    max_index_spend = args.get("max_index_spend", 5)
+    renewal_guard = args.get("renewal_guard", RENEWAL_GUARD_DEFAULT)
+
+    if not isinstance(objective, str) or objective not in {
+        "inference-guardrail", "security-hardening", "hyperparameter-floor",
+        "multi-channel-mvi", "cross-family-transfer",
+    }:
+        return finish("PIPELINE-REFUSED", "INPUT-REFUSED: invalid objective")
+    if mode_ids is not None and (not isinstance(mode_ids, list) or not all(isinstance(m, str) for m in mode_ids)):
+        return finish("PIPELINE-REFUSED", "INPUT-REFUSED: mode_ids must be a list of strings")
+    if not isinstance(max_index_spend, int) or isinstance(max_index_spend, bool) or max_index_spend < 0:
+        return finish("PIPELINE-REFUSED", "INPUT-REFUSED: max_index_spend must be a non-negative integer")
+    if not isinstance(renewal_guard, int) or isinstance(renewal_guard, bool) or renewal_guard < 0:
+        return finish("PIPELINE-REFUSED", "INPUT-REFUSED: renewal_guard must be a non-negative integer")
+    if pulse_path is not None and (not isinstance(pulse_path, str) or not pulse_path.strip()):
+        return finish("PIPELINE-REFUSED", "INPUT-REFUSED: pulse_path must be a non-empty string")
+    if receipt_path is not None and (not isinstance(receipt_path, str) or not receipt_path.strip()):
+        return finish("PIPELINE-REFUSED", "INPUT-REFUSED: receipt_path must be a non-empty string")
+    if carbon_params is not None and not isinstance(carbon_params, dict):
+        return finish("PIPELINE-REFUSED", "INPUT-REFUSED: carbon_audit_params must be an object")
+
+    try:
+        # Step 1: optimizer_plan
+        opt = tool_optimizer_plan({"objective": objective, "mode_ids": mode_ids})
+        if not opt.get("ok"):
+            return finish("PIPELINE-REFUSED", f"OPTIMIZER-REFUSED: {opt.get('error', 'invalid plan')}")
+        stages.append("optimizer_plan")
+        handoffs["optimizer_plan"] = {
+            "objective": opt.get("objective"),
+            "selected_mode_ids": opt.get("selected_mode_ids"),
+            "stages": opt.get("stages"),
+            "anti_tampering_checkpoints": opt.get("anti_tampering_checkpoints"),
+        }
+
+        # Step 2: batch_planner
+        batch_args: dict[str, Any] = {
+            "bundle_path": bundle_path,
+            "candidates": candidates,
+            "max_index_spend": max_index_spend,
+        }
+        if pulse_path:
+            batch_args["pulse_path"] = pulse_path
+        batch = tool_batch_planner(batch_args)
+        if not batch.get("ok"):
+            return finish("PIPELINE-REFUSED", f"BATCH-REFUSED: {batch.get('error', 'invalid candidates')}")
+        stages.append("batch_planner")
+        handoffs["batch_planner"] = {
+            "planned": batch.get("planned"),
+            "deferred": batch.get("deferred"),
+            "reuse_count": batch.get("reuse_count"),
+            "estimated_index_spend": batch.get("estimated_index_spend"),
+        }
+
+        # Step 3: cost_ledger (quota warning is non-halting)
+        cost_args: dict[str, Any] = {"bundle_path": bundle_path, "renewal_guard": renewal_guard}
+        if pulse_path:
+            cost_args["pulse_path"] = pulse_path
+        cost = tool_cost_ledger(cost_args)
+        if not cost.get("ok"):
+            return finish("PIPELINE-REFUSED", f"COST-REFUSED: {cost.get('error', 'quota check failed')}")
+        stages.append("cost_ledger")
+        cert_left = cost.get("cert_left")
+        handoffs["cost_ledger"] = {
+            "cert_left": cert_left,
+            "ca_left": cost.get("ca_left"),
+            "renewal_guard": renewal_guard,
+            "cert_index_delta": cost.get("cert_index_delta"),
+            "ca_index_delta": cost.get("ca_index_delta"),
+            "receipts": cost.get("receipts"),
+            "notes": cost.get("notes"),
+        }
+        if isinstance(cert_left, int) and cert_left < renewal_guard:
+            feedback.append("QUOTA-WARNING: defer non-essential runs until renewal")
+
+        # Step 4: mode_card (primary planned mode)
+        planned = batch.get("planned") or []
+        primary = None
+        if planned and isinstance(planned[0], dict):
+            primary = planned[0].get("mode") or planned[0].get("mode_id")
+        if not primary and isinstance(mode_ids, list) and mode_ids:
+            primary = mode_ids[0]
+        if not primary:
+            selected = opt.get("selected_mode_ids") or []
+            primary = selected[0] if selected else "certify"
+        card = tool_mode_card({"mode_id": primary})
+        if not card.get("ok"):
+            return finish("PIPELINE-REFUSED", f"MODE-CARD-REFUSED: {card.get('error', 'unknown mode')}")
+        stages.append("mode_card")
+        handoffs["mode_card"] = {
+            "mode_id": primary,
+            "count": card.get("count"),
+            "modes": card.get("modes"),
+        }
+
+        # Step 5: zirconolite_floor (exact pipeline math, fail-closed)
+        domain = floor_params.get("domain", "general-floor")
+        A = floor_params.get("A")
+        B = floor_params.get("B")
+        B_ci_upper = floor_params.get("B_ci_upper")
+        tau = floor_params.get("tau") if floor_params.get("tau") is not None else floor_params.get("threshold")
+        w_current = floor_params.get("w_current")
+        anti = floor_params.get("anti_tbc_separates", True)
+        for name, val in (("A", A), ("B", B), ("B_ci_upper", B_ci_upper), ("tau", tau)):
+            if not isinstance(val, (int, float)) or isinstance(val, bool):
+                return finish("PIPELINE-REFUSED", f"FLOOR-BREACH: {name} is required and must be numeric")
+        if A < 0 or B_ci_upper < 0 or tau <= 0 or not isinstance(anti, bool):
+            return finish("PIPELINE-REFUSED", "FLOOR-BREACH: invalid floor parameters (A>=0, B_ci_upper>=0, tau>0, boolean anti_tbc_separates)")
+        if w_current is not None and (not isinstance(w_current, (int, float)) or isinstance(w_current, bool) or w_current <= 0):
+            return finish("PIPELINE-REFUSED", "FLOOR-BREACH: w_current must be > 0 when provided")
+
+        max_b = max(0.0, float(B))
+        denom = float(tau) ** 2 - max_b
+        w_star = float(A) / denom if denom > 0 else None
+        budget_remaining = max(0.0, 1.0 - w_star) if w_star is not None else 0.0
+        floor = tool_zirconolite_floor({
+            "domain": domain,
+            "A": A,
+            "B": max_b,
+            "B_ci_upper": B_ci_upper,
+            "threshold": tau,
+            "w_current": w_current,
+            "anti_tbc_separates": anti,
+        })
+        if not floor.get("ok"):
+            return finish("PIPELINE-REFUSED", f"FLOOR-BREACH: {floor.get('error', 'invalid floor')}")
+        stages.append("zirconolite_floor")
+        floor_pass = bool(floor.get("floor_pass")) and w_star is not None
+        handoffs["zirconolite_floor"] = {
+            "domain": domain,
+            "A": A,
+            "B": B,
+            "B_ci_upper": B_ci_upper,
+            "tau": tau,
+            "w_star": round(w_star, 6) if w_star is not None else None,
+            "budget_remaining": round(budget_remaining, 6),
+            "verdict": floor.get("verdict"),
+            "floor_pass": floor_pass,
+            "reasons": floor.get("reasons"),
+        }
+        if not floor_pass:
+            feedback.append("FLOOR-BREACH: recalibrate tau or switch channel")
+            return finish("PIPELINE-REFUSED", f"FLOOR-BREACH: {floor.get('verdict')}")
+
+        # Step 6: carbon_audit (optional, closed-loop E233 / double-count gate)
+        if carbon_params is not None:
+            carbon = tool_carbon_audit(carbon_params)
+            if not carbon.get("ok") and carbon.get("status") not in ("E233-PREDICTED-OK", "CERTIFIED-PASS"):
+                feedback.append(f"CARBON-AUDIT-REFUSED: {carbon.get('status', carbon.get('error', 'refused'))}")
+                return finish("PIPELINE-REFUSED", f"CARBON-AUDIT-REFUSED: {carbon.get('status', carbon.get('error', 'refused'))}")
+            stages.append("carbon_audit")
+            fwd = carbon.get("forward_certification") or {}
+            transfer = fwd.get("predicted_boundary_transfer") if isinstance(fwd, dict) else None
+            handoffs["carbon_audit"] = {
+                "status": carbon.get("status"),
+                "registry_name": carbon.get("registry_name"),
+                "project_id": carbon.get("project_id"),
+                "double_count_check": carbon.get("double_count_check"),
+                "predicted_boundary_transfer": transfer,
+                "findings": carbon.get("findings"),
+            }
+            if carbon.get("status") == "E233-PREDICTED-OK":
+                feedback.append("E233-CONFIRMED: hyperparameter within 25% band")
+            elif carbon.get("status") == "CERTIFIED-PASS":
+                feedback.append("CARBON-AUDIT-PASS: registry and baseline certified")
+
+        # Step 7: receipt_inspect
+        resolved_receipt = receipt_path
+        if not resolved_receipt:
+            receipts_dir = Path(bundle_path).expanduser().resolve() / "receipts"
+            if receipts_dir.is_dir():
+                candidates_files = sorted(p for p in receipts_dir.glob("*.json") if p.is_file())
+                if candidates_files:
+                    resolved_receipt = str(candidates_files[0])
+        if not resolved_receipt:
+            feedback.append("RECEIPT-UNAVAILABLE: no receipt_path and no receipts found in bundle")
+            return finish("PIPELINE-HALTED", "RECEIPT-UNAVAILABLE")
+        receipt = tool_receipt_inspect({"receipt_path": resolved_receipt})
+        if not receipt.get("ok"):
+            feedback.append(f"RECEIPT-REFUSED: {receipt.get('error', 'invalid receipt')}")
+            return finish("PIPELINE-HALTED", "RECEIPT-REFUSED")
+        stages.append("receipt_inspect")
+        handoffs["receipt_inspect"] = {
+            "receipt_name": receipt.get("receipt_name"),
+            "verdicts": receipt.get("verdicts"),
+            "routes": receipt.get("routes"),
+            "terminal_non_retry": receipt.get("terminal_non_retry"),
+            "evidence_tier": receipt.get("evidence_tier"),
+            "next_actions": receipt.get("next_actions"),
+        }
+
+        # Step 8: verify_bundle (final cryptographic gate)
+        verified = tool_verify_bundle({"bundle_path": bundle_path})
+        stages.append("verify_bundle")
+        bundle_valid = verified.get("exit_code") == 0 and bool(verified.get("ok"))
+        handoffs["verify_bundle"] = {
+            "status": verified.get("status"),
+            "exit_code": verified.get("exit_code"),
+            "summary": verified.get("summary"),
+        }
+        if not bundle_valid:
+            feedback.append("BUNDLE-VERIFICATION-FAILED: halt pipeline and recalibrate mode card")
+            return finish("PIPELINE-HALTED", "BUNDLE-VERIFICATION-FAILED", False)
+        carbon_status = (handoffs.get("carbon_audit") or {}).get("status")
+        if "E233-CONFIRMED: hyperparameter within 25% band" in feedback:
+            final_verdict = "E233-CONFIRMED"
+        elif carbon_status:
+            final_verdict = carbon_status
+        else:
+            final_verdict = "FLOOR-SAFE"
+        return finish("PIPELINE-CERTIFIED", final_verdict, True)
+    except Exception as exc:  # fail closed
+        feedback.append(f"PIPELINE-ERROR: {type(exc).__name__}")
+        return finish("PIPELINE-HALTED", f"PIPELINE-ERROR: {exc}")
+
+
 TOOL_HANDLERS = {
     "ledgerwell_verify_bundle": tool_verify_bundle,
     "ledgerwell_create_seal": tool_create_seal,
@@ -1993,6 +2398,7 @@ TOOL_HANDLERS = {
     "ledgerwell_zirconolite_floor": tool_zirconolite_floor,
     "ledgerwell_optimizer_plan": tool_optimizer_plan,
     "ledgerwell_carbon_audit": tool_carbon_audit,
+    "ledgerwell_run_pipeline": tool_run_pipeline,
 }
 
 

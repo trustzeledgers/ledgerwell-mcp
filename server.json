@@ -1,7 +1,7 @@
 {
   "$schema": "https://modelcontextprotocol.io",
   "name": "io.github.trustzeledgers/ledgerwell-mcp",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "repository": {
     "url": "https://github.com",
     "source": "github"
@@ -10,7 +10,7 @@
     {
       "registryType": "github",
       "identifier": "trustzeledgers/ledgerwell-mcp",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "transport": {
         "type": "stdio"
       },

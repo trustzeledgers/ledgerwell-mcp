@@ -3,7 +3,7 @@ name: ledgerwell-verifier
 description: "Fail-closed verification guardrail for coding and security agents: seal pre-run inputs, preflight before spend, inspect verdicts in read order, and use privacy/zirconolite/optimizer/carbon-registry audit tools without exposing secrets or PII."
 ---
 
-# LedgerWell Verifier Skill (v0.3.1)
+# LedgerWell Verifier Skill (v0.3.2)
 
 Use this skill when a task produces a risk floor, benchmark claim, security boundary, privacy invariant, or long-horizon integrity claim.
 
