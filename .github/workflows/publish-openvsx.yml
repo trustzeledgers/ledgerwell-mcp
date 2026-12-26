@@ -3,6 +3,7 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 permissions:
   id-token: write
   contents: read
@@ -17,7 +18,14 @@ jobs:
       - run: npm ci
       - run: npm run compile
       - run: npx @vscode/vsce package --out ledgerwell-verifier-0.3.2.vsix
-      - name: Publish to Open VSX via Trusted Publishing (OIDC)
+      - name: Publish with Open VSX access token (OVSX_PAT)
+        if: ${{ secrets.OVSX_PAT != '' }}
+        env:
+          OVSX_REGISTRY_URL: https://open-vsx.org
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: npx --yes ovsx@1.5.0 publish ledgerwell-verifier-0.3.2.vsix -p "$OVSX_PAT" --skip-duplicate
+      - name: Publish via Trusted Publishing (OIDC)
+        if: ${{ secrets.OVSX_PAT == '' }}
         env:
           OVSX_REGISTRY_URL: https://open-vsx.org
           OVSX_REGISTRATION_CODE: ${{ secrets.OVSX_REGISTRATION_CODE }}
