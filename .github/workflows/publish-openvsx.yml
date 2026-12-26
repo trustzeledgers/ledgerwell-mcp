@@ -20,4 +20,5 @@ jobs:
       - name: Publish to Open VSX via Trusted Publishing (OIDC)
         env:
           OVSX_REGISTRY_URL: https://open-vsx.org
+          OVSX_REGISTRATION_CODE: ${{ secrets.OVSX_REGISTRATION_CODE }}
         run: npx --yes ovsx@1.5.0 publish ledgerwell-verifier-0.3.2.vsix --trusted-publishing --skip-duplicate
