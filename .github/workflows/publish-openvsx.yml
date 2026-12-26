@@ -22,9 +22,12 @@ jobs:
         id: auth
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
+          OVSX_REGISTRATION_CODE: ${{ secrets.OVSX_REGISTRATION_CODE }}
         run: |
           if [ -n "$OVSX_PAT" ]; then
             echo "method=pat" >> "$GITHUB_OUTPUT"
+          elif [ -n "$OVSX_REGISTRATION_CODE" ]; then
+            echo "method=pat-fallback" >> "$GITHUB_OUTPUT"
           else
             echo "method=oidc" >> "$GITHUB_OUTPUT"
           fi
@@ -34,8 +37,16 @@ jobs:
           OVSX_REGISTRY_URL: https://open-vsx.org
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: npx --yes ovsx@1.5.0 publish ledgerwell-verifier-0.3.2.vsix -p "$OVSX_PAT" --skip-duplicate
+      - name: Try OVSX_REGISTRATION_CODE as access token
+        id: pat_fallback
+        if: steps.auth.outputs.method == 'pat-fallback'
+        continue-on-error: true
+        env:
+          OVSX_REGISTRY_URL: https://open-vsx.org
+          OVSX_TOKEN: ${{ secrets.OVSX_REGISTRATION_CODE }}
+        run: npx --yes ovsx@1.5.0 publish ledgerwell-verifier-0.3.2.vsix -p "$OVSX_TOKEN" --skip-duplicate
       - name: Publish via Trusted Publishing (OIDC)
-        if: steps.auth.outputs.method == 'oidc'
+        if: steps.auth.outputs.method == 'oidc' || steps.pat_fallback.outcome == 'failure'
         env:
           OVSX_REGISTRY_URL: https://open-vsx.org
           OVSX_REGISTRATION_CODE: ${{ secrets.OVSX_REGISTRATION_CODE }}
