@@ -306,7 +306,7 @@ Output includes `status`, `double_count_check` (`duplicate_serials`, `double_ret
 
 ## 42-coupling catalog (public metadata only)
 
-`bundled/modes_catalog.json` (v0.3.2) contains 41 modes / 42 coupling rows plus the `carbon_registry_coupling` metadata tag for `ledgerwell_carbon_audit` and the complete 13-tool MCP list. Each row includes:
+`bundled/modes_catalog.json` (v0.3.3) contains 41 modes / 42 coupling rows plus the `carbon_registry_coupling` metadata tag for `ledgerwell_carbon_audit` and the complete 13-tool MCP list. Each row includes:
 - `mode_id`, `variant`, `family`, `title`, `theory_anchor`
 - `multiplicative_mechanics` (A/w + B scaling, weakest-leg / no-manufacture composition)
 - `security_defense_mapping` (tamper/boundary/fail-open classes prevented)

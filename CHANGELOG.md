@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+- Surgical Parameter-rubric improvement across all 13 MCP tool descriptions: documented valid numeric ranges, defaults, parameter precedence, fail-closed ordering, and return-field interactions beyond the structured schemas (no schema or handler behavior changes).
+- Clarified `ledgerwell_optimizer_plan` objective-to-mode orderings, `mode_ids` wholesale override vs. UNKNOWN-stage preservation, and the exact three fields controlled by `include_benchmarks`; sharpened `ledgerwell_run_pipeline` parameter descriptions while keeping its canonical top-level description verbatim.
+- Synchronized all release artifacts to 0.3.3 and made the Open VSX publish workflow version-agnostic (`vsce package` + `ledgerwell-verifier-*.vsix`).
 ## 0.3.2
 - Added `ledgerwell_run_pipeline` (Tool #13): deterministic 8-module prediction-execution-validation cycle chaining `optimizer_plan`, `batch_planner`, `cost_ledger`, `mode_card`, `zirconolite_floor`, optional `carbon_audit`, `receipt_inspect`, and `verify_bundle` with zero disk writes or network calls.
 - Closed-loop feedback: non-halting `QUOTA-WARNING` when `cert_left < renewal_guard`, fail-closed `FLOOR-BREACH` (`PIPELINE-REFUSED`) on `w_star`/floor failure, optional `E233-CONFIRMED` on within-25% predicted boundary transfer, carbon double-count/baseline refusal, and final `PIPELINE-CERTIFIED` / `PIPELINE-HALTED` from `verify_bundle`.

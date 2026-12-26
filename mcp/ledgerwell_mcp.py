@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 SERVER_NAME = "ledgerwell-mcp"
-SERVER_VERSION = "0.3.2"
+SERVER_VERSION = "0.3.3"
 PROTOCOL_VERSION = "2024-11-05"
 
 BUNDLE_VERIFIER = Path(__file__).resolve().parents[1] / "bundled" / "verify_bundle.py"
@@ -68,7 +68,7 @@ TOOLS = [
     {
         "name": "ledgerwell_verify_bundle",
         "title": "Verify Proof Bundle Offline",
-        "description": "Run read-only cryptographic verification on a LedgerWell proof bundle with zero disk writes or network calls. Set bundle_path to a directory root containing seals/, receipts/, and keys/ subdirectories; validates SHA-256 seal hashes, Ed25519 signatures, seal-to-receipt cross-references, and schema rules, reporting per-file errors for missing paths or malformed JSON without throwing uncaught exceptions. Use this to audit existing artifacts; use ledgerwell_receipt_inspect afterward to interpret verdict routing, or ledgerwell_create_seal to create a new pre-run commitment.",
+        "description": "Run read-only cryptographic verification on a LedgerWell proof bundle with zero disk writes or network calls. bundle_path must be an existing directory root; the tool executes <bundle_path>/verifier/verify_bundle.py when present and otherwise falls back to the bundled verifier with --bundle <root>, parsing [seal]/[receipt] PASS/FAIL lines into exit_code (0 = VALID), summary counts, and a per-file list. Missing roots, missing verifiers, and malformed inputs return structured ok:false errors instead of raising. Parameter interaction: ledgerwell_preflight_gate calls this internally and returns OFFLINE-ONLY when exit_code != 0, and ledgerwell_run_pipeline uses it as the final cryptographic gate. Audit existing artifacts here; interpret verdict routing with ledgerwell_receipt_inspect.",
         "annotations": {
             "title": "Verify Proof Bundle Offline",
             "readOnlyHint": True,
@@ -113,7 +113,7 @@ TOOLS = [
     {
         "name": "ledgerwell_create_seal",
         "title": "Create Pre-Run SHA-256 Seal",
-        "description": "Create an immutable pre-run SHA-256 seal file before executing an experiment or model run, with zero network calls or authentication. Pass a filesystem-safe slug for name, supply file_path (to hash an input file), hypothesis (to lock a text claim), or both, and optionally pass data as a human-readable dataset label recorded inside the seal metadata. Writes additively to output_dir (defaulting to ./seals/<name>.seal.json) and fails without overwriting if the target file already exists. Use this before execution; use ledgerwell_preflight_gate before live certification, or ledgerwell_verify_bundle afterward to audit artifacts.",
+        "description": "Create an immutable pre-run SHA-256 seal before executing an experiment, with zero network calls or authentication. name is sanitized into <name>.seal.json inside output_dir (default ./seals, created if absent); at least one of file_path or hypothesis must be non-empty, and supplying both binds the file's SHA-256/byte length and the claim text into one prediction object. file_path must resolve to an existing regular file or the call fails without writing; data overrides the recorded label (otherwise the file basename or 'hypothesis'). The seal digest covers canonical JSON of name, UTC sealed_at, data, and prediction, and an existing target file is never overwritten. Pass the same name as seal_name to ledgerwell_preflight_gate and in batch_planner candidates (without .seal.json).",
         "annotations": {
             "title": "Create Pre-Run SHA-256 Seal",
             "readOnlyHint": False,
@@ -171,7 +171,7 @@ TOOLS = [
     {
         "name": "ledgerwell_request_certification",
         "title": "Request Live Lean-Kernel Certification",
-        "description": "Request live Lean 4.36 kernel certification for a boundary claim or sealed proof bundle. Set mode to any JSON-callable mode ID from ledgerwell_mode_card (defaulting to certify), pass claim as the target predicate string, optionally set bundle_path to scope evaluation to pre-sealed artifacts, and keep sign=false for unsigned preview unless explicitly authorized to spend a signature index. Fails closed with NO-RECEIPT when LEDGERWELL_API_KEY is unset or invalid without disk writes, index spend, or fabricated certificates. Run ledgerwell_create_seal and ledgerwell_preflight_gate first; use ledgerwell_verify_bundle instead when validating already-signed receipts locally without credentials.",
+        "description": "Request live Lean 4.36 kernel certification, operating fail-closed with zero disk writes, zero network calls, and zero index spend. mode must be an exact mode ID from the bundled catalog (default 'certify'); unknown modes return NO-RECEIPT with the invalid mode in reason. claim and bundle_path are recorded in the echoed request object only and are not evaluated here. LEDGERWELL_API_KEY must be set for any chance of certification, and even when it is set this local MCP server still returns NO-RECEIPT rather than calling a remote endpoint; sign (default false, approval flag for signing) does not change that outcome. Seal and preflight first with ledgerwell_create_seal and ledgerwell_preflight_gate, or use ledgerwell_verify_bundle/ledgerwell_receipt_inspect on existing signed receipts.",
         "annotations": {
             "title": "Request Live Lean-Kernel Certification",
             "readOnlyHint": False,
@@ -223,7 +223,7 @@ TOOLS = [
     {
         "name": "ledgerwell_mode_card",
         "title": "Inspect Verification Mode & Coupling Card",
-        "description": "Look up verification modes and theoretical couplings locally from the bundled 41-mode (42-row) catalog with zero network calls or index spend. Pass mode_id to inspect a single mode's parameters, stop conditions, channel-switch route, and cost drivers, or omit mode_id and filter by family (all, core, modes, grounded, materials) and keyword query (returning all matching rows up to 42 entries). Use this first to select the right mode before sealing; use ledgerwell_preflight_gate afterward to validate parameter completeness and budget.",
+        "description": "Inspect verification modes and theoretical couplings locally from the bundled 41-mode catalog with zero network calls or index spend. Parameter precedence: when mode_id is given it selects that exact ID (or not_found) and family/query then act as additional filters on the single result; omit mode_id to scan the catalog using family (default 'all'; otherwise core/modes/grounded/materials) and query, a case-insensitive substring matched over mode_id, title, theory_anchor, family, channel_switch_route, stop_rules, lean_modules, example_call, and plant_verdict. At most 42 rows are returned. Check json_callable and threshold_required on the chosen card before calling ledgerwell_preflight_gate, which blocks non-callable modes and missing positive thresholds.",
         "annotations": {
             "title": "Inspect Verification Mode & Coupling Card",
             "readOnlyHint": True,
@@ -267,7 +267,7 @@ TOOLS = [
     {
         "name": "ledgerwell_preflight_gate",
         "title": "Run Stage-0 Preflight & Index Spend Gate",
-        "description": "Run a zero-spend, read-only Stage-0 preflight check before any live certification call. Pass bundle_path, mode, seal_name (matching seals/<seal_name>.seal.json), and claim; optionally supply positive threshold (> 0), kwargs for canonical SHA-256 deduplication against existing receipts, pulse_path for cached rail health, and max_index_spend (default 1; 0 forces WAIT/OFFLINE-ONLY). Blocks non-JSON-callable modes and missing thresholds, returning GO, WAIT, or OFFLINE-ONLY with zero disk writes. Run after ledgerwell_create_seal and before ledgerwell_request_certification; skip for offline-only verification (use ledgerwell_verify_bundle) or multi-call ordering (use ledgerwell_batch_planner).",
+        "description": "Run a zero-spend, read-only Stage-0 gate before any live call. Requires bundle_path (existing directory), mode (known and json_callable in the catalog), seal_name (resolved as <bundle_path>/seals/<seal_name>.seal.json), and a non-empty falsifiable claim. threshold must be > 0 when the mode is threshold_required; invalid mode, missing threshold, failed bundle verification, missing/malformed seal, or an existing receipt whose seal sha256 matches the pre-run seal return OFFLINE-ONLY with reasons and estimated_index_spend=1. kwargs supply canonical dedupe context alongside seal sha256. Budget blockers from pulse_path or max_index_spend (default 1, integer >= 0; 0 forbids spend) return WAIT, while a clean check returns GO. pulse_path telemetry older than 90 minutes is ignored, so cached staleness yields WAIT rather than a GO. No disk writes; use ledgerwell_batch_planner for multi-call runs.",
         "annotations": {
             "title": "Run Stage-0 Preflight & Index Spend Gate",
             "readOnlyHint": True,
@@ -337,7 +337,7 @@ TOOLS = [
     {
         "name": "ledgerwell_batch_planner",
         "title": "Plan Deduplicated Verification Batch",
-        "description": "Order and filter a multi-mode verification batch offline with zero disk writes or index spend. Pass bundle_path for receipt deduplication and candidates as a list of run specs ({ mode, seal_name, threshold?, w?, A?, cost?, kwargs? }), capped at max_index_spend (default 5) and checked against optional pulse_path telemetry (enforcing a 10-index renewal guard). Removes duplicates and invalid specs, prioritizes runs by marginal value of information (A divided by w-squared times cost) or cheapest-first bootstrap cost, and returns an ordered execution queue. Use this for two or more runs; use ledgerwell_preflight_gate for single-call gating.",
+        "description": "Order and filter a multi-mode batch offline with zero disk writes or index spend. candidates must be a non-empty list of objects with a known json_callable mode and a seal_name; candidates whose seal sha256 already appears in <bundle_path>/receipts are dropped and counted in reuse_count, while unknown modes and non-callable modes go to deferred with reasons. Ranking uses marginal value of information A/(w^2*cost) when A is present and both w > 0 and cost > 0; candidates missing any of those fields keep input order after the ranked ones. max_index_spend (default 5, integer >= 0) is a hard cap on planned length, and when pulse_path supplies cert_left the queue is additionally truncated to at most cert_left indices (stale/missing pulse imposes no telemetry cap). Returns planned, deferred, reuse_count, and estimated_index_spend; use ledgerwell_preflight_gate for a single call.",
         "annotations": {
             "title": "Plan Deduplicated Verification Batch",
             "readOnlyHint": True,
@@ -386,7 +386,7 @@ TOOLS = [
     {
         "name": "ledgerwell_receipt_inspect",
         "title": "Inspect Receipt Verdict & Next Route",
-        "description": "Parse a single .receipt.json file locally (zero disk writes or network calls) to extract its decision verdict, evidence tier, and recommended next action. Pass receipt_path as a valid path to an existing receipt JSON file; the tool checks signal-vs-shuffle separation, residual validity, confidence bounds against threshold, and prediction-match status in canonical order, distinguishing real-floor refusals (switch channel) from non-converting axis refusals (stop spend on axis). Use this after ledgerwell_verify_bundle passes; skip it if bundle verification fails (INVALID) or if you only need multi-receipt index accounting via ledgerwell_cost_ledger.",
+        "description": "Parse one .receipt.json locally (zero disk writes or network calls) and extract verdict routing without recomputing floors. receipt_path must be an existing JSON object or a {'receipt': ...} wrapper; missing files or invalid JSON return structured errors. For each result.<call>.verdict the tool applies the canonical route table and sets evidence_tier to KERNEL-PROVEN when engine.lean_commit is present, else PROVENANCE. terminal_non_retry collects CERTIFIED-NO, CALIBRATE, THRESHOLD-REQUIRED, NO-RECEIPT, NOT-TESTABLE, EDGE, and FORM-SPLIT; next_actions distinguishes the non-converting axis case (CERTIFIED-NO with anti_tbc_separates=false -> stop spending on the axis) from other terminal verdicts (follow the route). Run ledgerwell_verify_bundle first; use ledgerwell_cost_ledger for multi-receipt quota accounting.",
         "annotations": {
             "title": "Inspect Receipt Verdict & Next Route",
             "readOnlyHint": True,
@@ -423,7 +423,7 @@ TOOLS = [
     {
         "name": "ledgerwell_cost_ledger",
         "title": "Audit Certificate & CA Index Ledger",
-        "description": "Audit verification quota usage, token-issuance spend, and pass-versus-refusal yield locally with zero disk writes or network calls. Pass bundle_path as a proof bundle directory root; scans receipts/ to count certified passes against terminal refusals (reporting empty counts or per-file parse warnings without throwing if receipts/ is missing or contains invalid JSON), optionally reads pulse_path telemetry JSON (ignoring snapshots older than 90 minutes), and flags a quota warning when remaining signatures drop below renewal_guard (default 10). Use this after execution to account for quota spend; skip before running tools (use ledgerwell_preflight_gate instead).",
+        "description": "Audit certificate/CA index headroom and pass-versus-refusal yield locally with zero disk writes or network calls. bundle_path scans <bundle_path>/receipts/*.json for terminal verdicts; a missing, empty, or unreadable receipts directory yields zero counts plus notes rather than an exception. pulse_path supplies cached rail telemetry (cert_left, ca_left, disk_free_gb/disk_floor_gb -> disk_headroom_gb); snapshots older than 90 minutes are ignored, leaving headroom unknown. renewal_guard (default 10, integer) is the minimum acceptable cert_left: when cert_left is known and cert_left < renewal_guard a renewal note is appended while status remains OK; ledgerwell_run_pipeline turns that condition into a non-halting QUOTA-WARNING. Use after execution; gate upcoming spend with ledgerwell_preflight_gate or ledgerwell_batch_planner.",
         "annotations": {
             "title": "Audit Certificate & CA Index Ledger",
             "readOnlyHint": True,
@@ -471,7 +471,7 @@ TOOLS = [
     {
         "name": "ledgerwell_privacy_attest",
         "title": "Verify Privacy-Preserving Invariant Attestation",
-        "description": "Verify privacy-preserving policy invariants locally from salted SHA-256 commitments with zero disk writes, zero network calls, and zero exposure of underlying records or personally identifiable information. Pass commitment_sha256 (a 64-character hex hash) and a list of policy predicates (such as collateralization ratio, concentration cap, or reserve buffer bounds), optionally paired with receipt_path to confirm signature binding. Returns deterministic pass/refusal status per invariant without reading raw sensitive files. Use this for confidential compliance checks; use ledgerwell_verify_bundle to validate full bundle signatures, or ledgerwell_create_seal to commit new pre-run hashes.",
+        "description": "Verify privacy-preserving policy invariants locally from salted SHA-256 commitments with zero disk writes, zero network calls, and zero exposure of raw records or PII. commitment_sha256 is a 64-character hex digest (case-insensitive, lowercased) of SALT || canonical_aggregates_json. predicates must be a non-empty list of {metric, op, bound, observed_or_committed} with op in >=, <=, ==, >, < and numeric bound/observed values; every predicate is evaluated independently and overall PASS requires all to pass, otherwise REFUSE. Optional receipt_path checks fail closed: the receipt must contain a matching 64-hex commitment under input_commitment/commitment_sha256/commitment/salted_commitment/aggregate_commitment or seal.sha256, and a missing field or mismatch forces refusal. Use ledgerwell_verify_bundle for full bundle signatures.",
         "annotations": {
             "title": "Verify Privacy-Preserving Invariant Attestation",
             "readOnlyHint": True,
@@ -529,7 +529,7 @@ TOOLS = [
     {
         "name": "ledgerwell_zirconolite_floor",
         "title": "Evaluate Physical & Long-Horizon Integrity Floor",
-        "description": "Evaluate physical durability and long-horizon integrity floors (including zirconolite waste-form stability, sensor observability, and long-horizon proof certificate decay) locally with zero disk writes or network calls. Pass fitted scaling parameters A, B, upper confidence bound B_ci_upper, and positive threshold tau (> 0), optionally supplying w_current and anti_tbc_separates. Applies fail-closed floor rules to distinguish safe operating budgets from irreducible floor breaches or non-converting axes. Use this for physical and long-horizon boundary checks; use ledgerwell_mode_card to inspect full coupling parameters, or ledgerwell_request_certification for signed kernel receipts.",
+        "description": "Evaluate physical durability and long-horizon integrity floors locally with zero disk writes or network calls. Required numeric inputs: A >= 0 (convertible coefficient), B >= 0 (irreducible floor), B_ci_upper >= 0 (upper confidence bound on B), and threshold > 0. Optional domain (default zirconolite-durability), w_current > 0, and anti_tbc_separates (default true). Fail-closed precedence: anti_tbc_separates=false -> CERTIFIED-NO; B_ci_upper > threshold or B > threshold -> CERTIFIED-NO; threshold^2 <= B -> THRESHOLD-REQUIRED. Otherwise w_star = A / (threshold^2 - B); with w_current supplied, budget_remaining = w_current - w_star and w_current < w_star -> SPEND, else RESOLVED. Note B_ci_upper is checked against threshold directly while w_star uses threshold^2 - B. Use ledgerwell_mode_card to inspect coupling parameters or ledgerwell_request_certification for signed kernel receipts.",
         "annotations": {
             "title": "Evaluate Physical & Long-Horizon Integrity Floor",
             "readOnlyHint": True,
@@ -574,7 +574,7 @@ TOOLS = [
     {
         "name": "ledgerwell_optimizer_plan",
         "title": "Plan Optimizer & Advanced Prediction Workflow",
-        "description": "Generate a step-by-step optimizer and advanced prediction execution plan locally from bundled/modes_catalog.json with zero disk writes or network calls. Select an objective (inference-guardrail, security-hardening, hyperparameter-floor, multi-channel-mvi, or cross-family-transfer) and optional mode_ids to retrieve ordered verification stages, referenced Lean 4.36 modules, public benchmark wiring, device-level cost profiles, and anti-tampering checkpoints. Use this to design multi-stage agent inference or optimization pipelines; use ledgerwell_batch_planner afterward to deduplicate and cap index spend for concrete candidate runs.",
+        "description": "Generate a deterministic optimizer/prediction execution plan locally from bundled/modes_catalog.json with zero disk writes, network calls, or index spend. objective (default inference-guardrail) picks one of five fixed four-mode orderings: inference-guardrail = certify, certify_selection, certify_provenance, certify_tail; security-hardening = certify, certify_provenance, certify_selection, mvi; hyperparameter-floor = certify, certify_channel_selection, certify_dose, mvi; multi-channel-mvi = mvi, certify_channel_selection, certify_conjugacy, certify_equilibrium; cross-family-transfer = certify_conjugacy, certify_equilibrium, certify_transfer, certify_tail. A non-empty mode_ids list REPLACES that default order rather than appending to it (empty/absent mode_ids falls back to the objective defaults); unknown IDs are kept as status UNKNOWN stages and reported in unknown_mode_ids for correction, never silently dropped. include_benchmarks (default true) adds benchmark_wiring, recorded_values, and security_defense_mapping to known stages; setting it false omits only those three keys while threshold_required, json_callable, channel_switch_route, stop_rules, lean_modules, and the five anti_tampering_checkpoints remain. Feed selected_mode_ids into ledgerwell_batch_planner after sealing.",
         "annotations": {
             "title": "Plan Optimizer & Advanced Prediction Workflow",
             "readOnlyHint": True,
@@ -589,17 +589,17 @@ TOOLS = [
                     "type": "string",
                     "enum": ["inference-guardrail", "security-hardening", "hyperparameter-floor", "multi-channel-mvi", "cross-family-transfer"],
                     "default": "inference-guardrail",
-                    "description": "Target optimization or prediction workflow.",
+                    "description": "Target objective that selects the default 4-mode stage order when mode_ids is absent or empty; see the tool description for each objective's exact order.",
                 },
                 "mode_ids": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Optional list of mode IDs from bundled/modes_catalog.json to wire into the execution graph (defaults to recommended modes for the chosen objective).",
+                    "description": "Exact catalog IDs from ledgerwell_mode_card; a non-empty list overrides the objective default order wholesale (no merge), preserves input order including duplicates, and marks unknown IDs as UNKNOWN stages.",
                 },
                 "include_benchmarks": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Include public benchmark references, device-level runtime profiles, and Lean module mappings in the returned plan.",
+                    "description": "When false, omits benchmark_wiring, recorded_values, and security_defense_mapping only; Lean modules, stop rules, channel-switch routes, threshold/callable flags, and checkpoints are always included.",
                 },
             },
             "additionalProperties": False,
@@ -620,7 +620,7 @@ TOOLS = [
     {
         "name": "ledgerwell_carbon_audit",
         "title": "Audit Carbon Credits & Registry Integrity",
-        "description": "Run a strict, read-only carbon credit and registry audit locally with zero disk writes or network calls. Pass audit_direction (backward, forward, or back-and-forward, defaulting to back-and-forward), registry_name, project_id, and serial_records (a list of credit batch objects with serial_id, vintage_year, quantity_tco2e, and status), optionally paired with baseline_fit floor parameters and commitment_sha256 for zero-PII MRV binding. Enforces fail-closed checks against duplicate serials, double-retirement, cross-bridge double counting, and non-separating baselines, returning DOUBLE-COUNT-REFUSED, CERTIFIED-NO, NO-RECEIPT, E233-PREDICTED-OK, or CERTIFIED-PASS. Use this for carbon credit issuance and registry verification; use ledgerwell_privacy_attest for general salted-hash compliance checks, or ledgerwell_request_certification for live signed kernel receipts.",
+        "description": "Run a strict, read-only carbon credit and registry audit locally with zero disk writes or network calls. registry_name and project_id are required non-empty identifiers and serial_records must be a non-empty list of {serial_id, vintage_year (integer 1990-2100), quantity_tco2e (> 0), status in issued|retired|bridged|cancelled, beneficiary_commitment?, bridge_verified?, parcel_id?}. The double-count gate runs first regardless of audit_direction: duplicate serials, repeated retired status, or a bridged serial co-occurring with issued/retired without a bridge_verified=true flag or 64-hex beneficiary_commitment lock return DOUBLE-COUNT-REFUSED; bridged records also fail closed if bridge_verified is explicitly false. audit_direction controls the second stage: backward checks continuity plus optional baseline separation, forward requires baseline_fit (else NO-RECEIPT), and back-and-forward (default) runs both. baseline_fit needs B >= 0, B_ci_upper >= 0, threshold > 0, anti_tbc_separates=true, and p4_valid=true; optional predicted_B >= 0 yields E233-PREDICTED-OK when abs(predicted_B - B)/max(abs(B), 1) <= 0.25, else CERTIFIED-NO. commitment_sha256 (optional 64-hex) only binds private MRV records without PII.",
         "annotations": {
             "title": "Audit Carbon Credits & Registry Integrity",
             "readOnlyHint": True,
@@ -753,21 +753,21 @@ TOOLS = [
                         "cross-family-transfer"
                     ],
                     "default": "security-hardening",
-                    "description": "Target optimization objective for Step 1 (ledgerwell_optimizer_plan)."
+                    "description": "Step 1 objective for optimizer_plan (default security-hardening, unlike optimizer_plan's inference-guardrail default); overridden when mode_ids is a non-empty list."
                 },
                 "mode_ids": {
                     "type": "array",
                     "items": {
                         "type": "string"
                     },
-                    "description": "Optional mode IDs passed to optimizer_plan (e.g., ['certify', 'certify_tail'])."
+                    "description": "Optional exact mode ID list passed to Step 1; overrides objective's default stage order. Step 4 reads the primary mode from the first planned candidate, else mode_ids[0], else objective's first mode."
                 },
                 "candidates": {
                     "type": "array",
                     "items": {
                         "type": "object"
                     },
-                    "description": "Candidate run specifications passed to Step 2 (ledgerwell_batch_planner)."
+                    "description": "Non-empty list passed to Step 2 batch_planner; each object needs a json_callable mode and a seal_name, with optional threshold, predicted_B, w, A, cost, kwargs. Ranked by A/(w^2*cost) when w>0 and cost>0."
                 },
                 "floor_params": {
                     "type": "object",
@@ -807,7 +807,7 @@ TOOLS = [
                 },
                 "carbon_audit_params": {
                     "type": "object",
-                    "description": "Optional carbon registry audit inputs for Step 6 (ledgerwell_carbon_audit): { audit_direction, registry_name, project_id, serial_records, baseline_fit?, commitment_sha256? }."
+                    "description": "Optional standalone Step 6 payload for carbon_audit ({audit_direction, registry_name, project_id, serial_records, baseline_fit?, commitment_sha256?}); it is not derived from floor_params, so supply its own baseline_fit to exercise E233 or forward checks."
                 },
                 "receipt_path": {
                     "type": "string",
@@ -820,12 +820,12 @@ TOOLS = [
                 "max_index_spend": {
                     "type": "integer",
                     "default": 5,
-                    "description": "Maximum index spend cap for batch scheduling."
+                    "description": "Non-negative integer cap on planned candidates in Step 2 (default 5); 0 defers all new index spend."
                 },
                 "renewal_guard": {
                     "type": "integer",
                     "default": 10,
-                    "description": "Minimum remaining signature quota floor before flagging renewal warning."
+                    "description": "Non-negative integer minimum cert_left headroom (default 10); Step 3 compares cert_left < renewal_guard and emits non-halting QUOTA-WARNING: defer non-essential runs until renewal."
                 }
             },
             "required": [
