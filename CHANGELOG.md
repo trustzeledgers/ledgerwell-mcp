@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4
+- Parameter-rubric 5/5 pass across all 13 MCP tools: stripped schema restatement from descriptions and replaced it with non-obvious parameter intent, exact valid ranges, precedence rules, path/pulse syntax, and failure consequences verified against handler code (no schema shape or handler behavior changes).
+- Documented cross-parameter mechanics including `threshold > sqrt(B)` vs linear `B_ci_upper <= threshold`, `mode_ids` wholesale override and UNKNOWN stage preservation, `mode_id` + `family`/`query` filter interaction, double-count gate precedence, `pulse_path` JSON/JSONL staleness and WAIT reasons, `predicted_B` 25% band denominator, and exact terminal verdict routing.
+- Synchronized all release artifacts to 0.3.4; OIDC Trusted Publishing workflow remains version-agnostic.
 ## 0.3.3
 - Surgical Parameter-rubric improvement across all 13 MCP tool descriptions: documented valid numeric ranges, defaults, parameter precedence, fail-closed ordering, and return-field interactions beyond the structured schemas (no schema or handler behavior changes).
 - Clarified `ledgerwell_optimizer_plan` objective-to-mode orderings, `mode_ids` wholesale override vs. UNKNOWN-stage preservation, and the exact three fields controlled by `include_benchmarks`; sharpened `ledgerwell_run_pipeline` parameter descriptions while keeping its canonical top-level description verbatim.
