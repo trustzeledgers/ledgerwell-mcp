@@ -14,8 +14,8 @@ jobs:
           node-version: '22'
       - run: npm ci
       - run: npm run compile
-      - name: Use Marketplace-available extension name
-        # 'ledgerwell-verifier' is reserved on VS Marketplace; override only here so Open VSX stays 'ledgerwell-verifier'.
-        run: node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.name='ledgerwell-verifiers';fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');"
+      - name: Use Marketplace-available extension name and display name
+        # 'ledgerwell-verifier' and displayName 'LedgerWell Verifier' are reserved on VS Marketplace; override only here so Open VSX is unchanged.
+        run: node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.name='ledgerwell-verifiers';p.displayName='LedgerWell Verifiers';fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');"
       - name: Publish to Visual Studio Marketplace via Trusted Publishing
         run: npx @vscode/vsce publish --oidc --skip-duplicate
