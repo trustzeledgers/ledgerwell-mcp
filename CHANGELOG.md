@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.5
+- Added Visual Studio Marketplace OIDC Trusted Publishing workflow (`publish-vsmarketplace.yml`, `vsce publish --oidc`, Node 22, `id-token: write`; manual dispatch until Marketplace policy is active).
+- Upgraded `@vscode/vsce` to `^4.1.1` for OIDC Trusted Publishing support and aligned `.gitignore` / `.vscodeignore` governance publish-gate exclusions.
+- Synchronized all release artifacts to 0.3.5 (no tool schema or handler behavior changes).
 ## 0.3.4
 - Parameter-rubric 5/5 pass across all 13 MCP tools: stripped schema restatement from descriptions and replaced it with non-obvious parameter intent, exact valid ranges, precedence rules, path/pulse syntax, and failure consequences verified against handler code (no schema shape or handler behavior changes).
 - Documented cross-parameter mechanics including `threshold > sqrt(B)` vs linear `B_ci_upper <= threshold`, `mode_ids` wholesale override and UNKNOWN stage preservation, `mode_id` + `family`/`query` filter interaction, double-count gate precedence, `pulse_path` JSON/JSONL staleness and WAIT reasons, `predicted_B` 25% band denominator, and exact terminal verdict routing.

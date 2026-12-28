@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 SERVER_NAME = "ledgerwell-mcp"
-SERVER_VERSION = "0.3.4"
+SERVER_VERSION = "0.3.5"
 PROTOCOL_VERSION = "2024-11-05"
 
 BUNDLE_VERIFIER = Path(__file__).resolve().parents[1] / "bundled" / "verify_bundle.py"

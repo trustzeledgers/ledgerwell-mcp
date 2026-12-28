@@ -14,3 +14,10 @@ _mk*.py
 *salts*
 __pycache__/
 *.pyc
+# Proprietary governance core / tests — commercial license; never track or publish
+# Align with .gitignore (git gate) and RELEASE_BOUNDARY_POLICY_DRAFT.md
+governance/lwg_private_core.py
+governance/LICENSE-CORE
+governance/test_governance.py
+governance/test_scenarios.py
+governance/__pycache__/

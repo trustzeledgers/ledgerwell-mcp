@@ -66,7 +66,7 @@ When auditing carbon credit issuances, retirements, tokenized bridges, or baseli
 
 Use `python` instead of `python3` on Windows if needed.
 
-## v0.3.4 Tooling (13 tools)
+## v0.3.5 Tooling (13 tools)
 
 - `ledgerwell_verify_bundle` - offline bundle verification (signatures, seals, cross-references).
 - `ledgerwell_create_seal` - additive pre-run SHA-256 seal (no overwrite).

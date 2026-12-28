@@ -2,7 +2,7 @@
   "name": "ledgerwell-verifier",
   "displayName": "LedgerWell Verifier",
   "description": "Offline verification of LedgerWell proof bundles: seal hashes, Ed25519 signatures, and fail-closed boundary spec.",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "publisher": "trustzeledgers",
   "license": "MIT",
   "engines": {
@@ -40,12 +40,12 @@
   "scripts": {
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "package": "vsce package --out ledgerwell-verifier-0.3.4.vsix"
+    "package": "vsce package --out ledgerwell-verifier-0.3.5.vsix"
   },
   "devDependencies": {
     "@types/node": "^20.11.30",
     "@types/vscode": "^1.85.0",
-    "@vscode/vsce": "^2.26.1",
+    "@vscode/vsce": "^4.1.1",
     "typescript": "^5.4.5"
   },
   "repository": {
